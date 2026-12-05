@@ -222,8 +222,8 @@ TIMELINE = [
 # 6 payrolls, 7 selloff, 8 India, 9 Sarov, 10 Duterte, 11 Yoon,
 # 12 CHORUS, 13 New Asia Forum, 14 TSMC, 15 Gaza.
 PINS = [
-    (1, 30.52, 50.45), (3, 56.25, 26.5), (4, -30.0, 0.0),
-    (5, 122.5, 41.5), (6, -89.0, 41.5), (7, -71.5, 42.0),
+    (1, 30.52, 50.45), (2, 138.9, -4.1), (3, 56.25, 26.5),
+    (4, -30.0, 0.0), (5, 116.0, 45.0), (6, -89.0, 41.5), (7, -71.5, 42.0),
     (8, 72.88, 19.08), (9, 43.33, 54.93), (10, 120.98, 14.6),
     (11, 129.5, 35.5), (12, -80.61, 28.39), (13, 113.8, -7.2),
     (14, 121.5, 25.0), (15, 34.47, 31.5),
@@ -557,7 +557,7 @@ LAND = [
 ]
 
 def draw_map(d):
-    text_w(d, (MARGIN, Y_BOT + 2), "WHERE IT HAPPENED — 14 PINNED",
+    text_w(d, (MARGIN, Y_BOT + 2), "WHERE IT HAPPENED — 15 PINNED",
            SANS(11), NAVY)
     mx, my, mw, mh = MARGIN, Y_BOT + 20, 330, 168
     d.rectangle([mx, my, mx + mw, my + mh], fill=MAP_BG, outline=BORDER)
