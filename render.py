@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""News-image 20261204 v5 'legibility-first' — renders entry.png (1024x1024).
+"""News-image 20261204 v6 'colorful headlines' — renders entry.png (1024x1024).
 
-Fresh build from the v5 prose spec (news-image-20261204-v5-spec.md). Data from
+Iteration on v5 (commit 9c9b721): same 37 stories, same layout, same
+legibility-first type — but every hero/medium headline now carries its own
+dark saturated color (dark-on-cream only, ~6:1+ contrast), and hero 3's bare
+big number "44" is now "44 yrs". Data from
 news-image-20261204-research-20261205.md + news-image-20261204-phase0-20261205.md.
-Design: keep v3's breadth (37 stories) + v4-fix's canon heroes, but fix the one
-thing the judge decided games on — legibility at 300px. Bigger type everywhere,
-fewer words per card; no micro-text walls. Deterministic: no clock, no random.
+Deterministic: no clock, no random.
 """
 import os
 from PIL import Image, ImageDraw, ImageFont
@@ -33,6 +34,25 @@ SKY = (213, 228, 240)
 SAND = (238, 226, 199)
 
 TAG_FILL = {"CONFIRMED": GREEN, "OFFICIAL": BLUE, "REPORTED": AMBER, "CLAIM": RED}
+
+# --- headline colors (v6: one distinct dark saturated hue per story) ---
+# All dark-on-cream only; every color is dark enough to read at 300px
+# (worst case ~6:1 contrast on the white card). Neighbouring headlines
+# always differ in hue so the page reads as colorful at a glance.
+HL_BTC = (148, 18, 32)      # 1 Bitcoin crash — deep crimson
+HL_KYIV = (24, 58, 132)     # 2 Kyiv mourning — deep blue
+HL_KIM = (0, 96, 96)        # 3 Kim train — dark teal
+HL_HORMUZ = (146, 66, 8)    # 4 Hormuz mines — dark rust
+HL_JOBS = (100, 30, 125)    # 5 payrolls — dark violet
+HL_SELLOFF = (15, 105, 55)  # 6 selloff — dark green
+HL_RBI = (45, 45, 140)      # 7 RBI hike — dark indigo
+HL_SAROV = (150, 35, 20)    # 8 Sarov fire — dark brick
+HL_DUTERTE = (130, 20, 65)  # 9 Duterte — dark wine
+HL_YOON = (25, 60, 135)     # 10 Yoon — dark blue
+HL_CHORUS = (10, 85, 110)   # 11 CHORUS — dark steel-teal
+HL_FORUM = (130, 25, 110)   # 12 New Asia Forum — dark magenta
+HL_TSMC = (165, 70, 10)     # 13 TSMC — dark orange
+HL_GAZA = (70, 90, 20)      # 14 Gaza floods — dark olive
 
 _font_cache = {}
 
@@ -349,57 +369,57 @@ def draw_map(d, x, y, w_, h_, pins):
 # hero stories; the 37 total is preserved). Heroes numbered 1-4, mediums 5-14,
 # ALSO 15-37. Tags: CONFIRMED / OFFICIAL / REPORTED / CLAIM.
 HEROES = [
-    # num, scene, place, tag, headline, deck, big number
+    # num, scene, place, tag, headline, deck, big number, headline color
     (1, "btc", "GLOBAL · CRYPTO", "CONFIRMED",
      "Bitcoin crashes below $50,000",
      "First break under $50,000 since Aug 2024. Closed $45,500, down 13.9%; $1.12B liquidated.",
-     "$45,500"),
+     "$45,500", HL_BTC),
     (2, "kyiv", "KYIV · UKRAINE · WAR", "OFFICIAL",
      "Kyiv holds a day of mourning",
      "Flags at half-mast for 13 killed in Dec 2–3 strikes. New missiles hit again Friday evening.",
-     "13"),
+     "13", HL_KYIV),
     (3, "kim", "NORTH KOREA · DIPLOMACY", "OFFICIAL",
      "Kim rides home by dawn train",
      "Private train crossed home after Xi talks in Beijing. First China state visit in 44 years.",
-     "44"),
+     "44 yrs", HL_KIM),
     (4, "hormuz", "STRAIT OF HORMUZ · WAR", "CLAIM",
      "Iran says tankers hit sea mines",
      "IRGC claims three tankers hit mines since Thursday night. No ship named; not verified.",
-     "3"),
+     "3", HL_HORMUZ),
 ]
 
 MEDIUMS = [
-    # num, icon, place, tag, headline, deck, big number
+    # num, icon, place, tag, headline, deck, big number, headline color
     (5, "jobs", "USA · JOBS", "OFFICIAL",
      "US payrolls shrink by 6,000",
-     "BLS: −6,000 vs +85–90k expected; jobless 4.0%.", "−6,000"),
+     "BLS: −6,000 vs +85–90k expected; jobless 4.0%.", "−6,000", HL_JOBS),
     (6, "selloff", "USA · MARKETS", "CONFIRMED",
      "Wall Street selloff deepens",
-     "Nasdaq −2.37%, S&P −1.47%; Nvidia −7.81%.", "−2.37%"),
+     "Nasdaq −2.37%, S&P −1.47%; Nvidia −7.81%.", "−2.37%", HL_SELLOFF),
     (7, "rbi", "INDIA · ECONOMY", "OFFICIAL",
      "India hikes repo rate to 6.00%",
-     "Half-point rise, 5–1 vote; GDP forecast 7.5%.", "6.00%"),
+     "Half-point rise, 5–1 vote; GDP forecast 7.5%.", "6.00%", HL_RBI),
     (8, "sarov", "RUSSIA · WAR", "CONFIRMED",
      "Sarov nuclear-centre fire kills 5",
-     "Five staff dead Thursday evening; radiation normal.", "5"),
+     "Five staff dead Thursday evening; radiation normal.", "5", HL_SAROV),
     (9, "duterte", "PHILIPPINES · POLITICS", "CONFIRMED",
      "Duterte takes the stand",
-     "Day 49; calls trial ‘politicised’; defence rests.", "49"),
+     "Day 49; calls trial ‘politicised’; defence rests.", "49", HL_DUTERTE),
     (10, "yoon", "SOUTH KOREA · LAW", "CONFIRMED",
      "Yoon sentence cut to 23 years",
-     "Was 30 years; Seoul High Court, drone case.", "23"),
+     "Was 30 years; Seoul High Court, drone case.", "23", HL_YOON),
     (11, "chorus", "USA · SPACE", "CONFIRMED",
      "SpaceX launches CHORUS satellites",
-     "Falcon 9, 12:55 UTC; two radar satellites.", "2"),
+     "Falcon 9, 12:55 UTC; two radar satellites.", "2", HL_CHORUS),
     (12, "forum", "INDONESIA · POLITICS", "CONFIRMED",
      "New Asia Forum: $194B pipeline",
-     "Bali forum ends; 6.5× the $30B target.", "$194B"),
+     "Bali forum ends; 6.5× the $30B target.", "$194B", HL_FORUM),
     (13, "tsmc", "TAIWAN · TECH", "CONFIRMED",
      "TSMC to invest $100B more in US",
-     "On top of $265B planned; total $365B.", "$100B"),
+     "On top of $265B planned; total $365B.", "$100B", HL_TSMC),
     (14, "gaza", "GAZA · DISASTER", "CONFIRMED",
      "Gaza floods displace thousands",
-     "Second floods in a month; a boy drowned.", "2nd"),
+     "Second floods in a month; a boy drowned.", "2nd", HL_GAZA),
 ]
 
 # ALSO: (num, headline, outlet) — one line each, outlet on every line.
@@ -485,7 +505,7 @@ PINS = [
 
 # --- card drawing ---
 def draw_hero(d, x, y, w_, h_, item):
-    num, scene, place, tag, head, deck, big = item
+    num, scene, place, tag, head, deck, big, hcol = item
     rrect(d, [x, y, x + w_, y + h_], 8, fill=CARD, outline=LINE, width=1)
     HERO_SCENES[scene](d, x, y, 116, h_)
     d.line([(x + 116, y + 6), (x + 116, y + h_ - 6)], fill=LINE, width=1)
@@ -501,9 +521,9 @@ def draw_hero(d, x, y, w_, h_, item):
     big_w = d.textlength(big, font=font(17, serif=True))
     text_w(d, (x + w_ - 12 - tag_w - 8 - big_w, y + 10), big, font(17, serif=True), NAVY)
     pill(d, x + w_ - 12 - tag_w, y + 8, tag, font(10), TAG_FILL[tag], (255, 255, 255))
-    # headline (one line at 21px, full text width)
+    # headline (one line at 21px, full text width) — v6: per-story dark color
     hl = wrap_max(d, head, font(21, serif=True), tw, 1)
-    text_w(d, (tx, y + 32), hl[0], font(21, serif=True), INK)
+    text_w(d, (tx, y + 32), hl[0], font(21, serif=True), hcol)
     # deck, two short lines at 13px
     lines = wrap_max(d, deck, font(13), tw, 2)
     yy = y + 62
@@ -515,7 +535,7 @@ def draw_hero(d, x, y, w_, h_, item):
 
 
 def draw_medium(d, x, y, w_, h_, item):
-    num, icon, place, tag, head, deck, big = item
+    num, icon, place, tag, head, deck, big, hcol = item
     rrect(d, [x, y, x + w_, y + h_], 6, fill=CARD, outline=LINE, width=1)
     MEDIUM_ICONS[icon](d, x + 4, y + 4, 46, h_ - 8)
     tx = x + 56
@@ -526,7 +546,7 @@ def draw_medium(d, x, y, w_, h_, item):
     pw = int(d.textlength(tag, font=font(9))) + 14
     pill(d, x + w_ - 8 - pw, y + 3, tag, font(9), TAG_FILL[tag], (255, 255, 255))
     hl = wrap_max(d, head, font(15, serif=True), tw, 1)
-    text_w(d, (tx, y + 18), hl[0], font(15, serif=True), INK)
+    text_w(d, (tx, y + 18), hl[0], font(15, serif=True), hcol)
     bw = d.textlength(big, font=font(13, serif=True))
     dl = wrap_max(d, deck, font(12), tw - bw - 8, 1)
     text_w(d, (tx, y + 36), dl[0], font(12), GREY)
