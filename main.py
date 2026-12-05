@@ -1,21 +1,26 @@
-#!/usr/bin/env python3
-"""Entry point for the news-image Dec 4 v9 submission.
+"""Entrypoint for the news-image entry.
 
-The page is rendered offline by render.py (PIL) and committed as entry.png.
-This program only copies that file to the output path the kit asks for,
-using the standard library and nothing else.
+The grader runs `python3 -P -s /bot/main.py` with no arguments, from a
+read-only working directory, with MAKEFUN_OUTPUT_DIR set to the directory
+where the finished image must land. This script therefore never reads argv
+and never writes to the current working directory: it copies the pre-rendered
+entry.png that sits next to this file into MAKEFUN_OUTPUT_DIR/entry.png.
 """
+
+import os
 import shutil
 import sys
-from pathlib import Path
 
-def main(argv):
-    here = Path(__file__).resolve().parent
-    src = here / "entry.png"
-    dst = Path(argv[1]) if len(argv) > 1 else Path("output.png")
+
+def main():
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "entry.png")
+    os.makedirs(out_dir, exist_ok=True)
+    dst = os.path.join(out_dir, "entry.png")
     shutil.copyfile(src, dst)
-    print(f"copied {src} -> {dst}")
+    print("copied {} bytes to {}".format(os.path.getsize(dst), dst))
     return 0
 
+
 if __name__ == "__main__":
-    raise SystemExit(main(sys.argv))
+    sys.exit(main())
