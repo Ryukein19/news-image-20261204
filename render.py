@@ -467,12 +467,16 @@ DATE_CHECK = ("DATE CHECK — NOT 4 DECEMBER, SO LEFT OUT",
 
 # Map pins: (story no., lon, lat, is_claim). 14 drawn cards.
 # Nudges (map is 336px wide, ~0.93px per degree, disc r=8): pins 3/10
-# (Pyongyang/Seoul) and 5/6 (DC/NYC) sit ~2-3px apart at true coords, so
-# each pair is spread ~9-10px so both numbers stay legible; 12 is nudged NW
-# so its disc centre sits in the sea gap, not on Australia; 13 is Taipei.
+# (Pyongyang/Seoul) sit ~2-3px apart at true coords, so the pair is spread
+# ~9-10px so both numbers stay legible; pin 5 (US payrolls, national story)
+# is nudged NW to (-89.0, 41.5) so its centre is 16.3px from pin 6 and
+# 16.4px from pin 11 — the SW spot (-84.5, 34.5) was tried and REJECTED:
+# it leaves pin 5 only 7.6px from pin 11 and pin 11's disc clips the
+# bottom of the "5" glyph (verified by render). 12 is nudged NW so its
+# disc centre sits in the sea gap, not on Australia; 13 is Taipei.
 PINS = [
     (1, -30, 0, False), (2, 30.52, 50.45, False), (3, 122.5, 41.5, False),
-    (4, 56.25, 26.5, True), (5, -81.0, 37.0, False), (6, -71.5, 42.0, False),
+    (4, 56.25, 26.5, True), (5, -89.0, 41.5, False), (6, -71.5, 42.0, False),
     (7, 72.88, 19.08, False), (8, 43.33, 54.93, False), (9, 120.98, 14.6, False),
     (10, 129.5, 35.5, False), (11, -80.61, 28.39, False), (12, 113.8, -7.2, False),
     (13, 121.5, 25.0, False), (14, 34.47, 31.5, False),
