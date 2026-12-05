@@ -466,12 +466,16 @@ DATE_CHECK = ("DATE CHECK — NOT 4 DECEMBER, SO LEFT OUT",
               "Buffett died (2 Dec) · Epstein vote (2 Dec) · Kalshi suit (2 Dec)")
 
 # Map pins: (story no., lon, lat, is_claim). 14 drawn cards.
+# Nudges (map is 336px wide, ~0.93px per degree, disc r=8): pins 3/10
+# (Pyongyang/Seoul) and 5/6 (DC/NYC) sit ~2-3px apart at true coords, so
+# each pair is spread ~9-10px so both numbers stay legible; 12 is nudged NW
+# so its disc centre sits in the sea gap, not on Australia; 13 is Taipei.
 PINS = [
-    (1, -30, 0, False), (2, 30.52, 50.45, False), (3, 125.75, 39.03, False),
-    (4, 56.25, 26.5, True), (5, -77.04, 38.9, False), (6, -74.0, 40.71, False),
+    (1, -30, 0, False), (2, 30.52, 50.45, False), (3, 122.5, 41.5, False),
+    (4, 56.25, 26.5, True), (5, -81.0, 37.0, False), (6, -71.5, 42.0, False),
     (7, 72.88, 19.08, False), (8, 43.33, 54.93, False), (9, 120.98, 14.6, False),
-    (10, 126.98, 37.57, False), (11, -80.61, 28.39, False), (12, 115.22, -8.65, False),
-    (13, -112.07, 33.45, False), (14, 34.47, 31.5, False),
+    (10, 129.5, 35.5, False), (11, -80.61, 28.39, False), (12, 113.8, -7.2, False),
+    (13, 121.5, 25.0, False), (14, 34.47, 31.5, False),
 ]
 
 
