@@ -1,12 +1,20 @@
 #!/usr/bin/env python3
-"""News-image 20261204 v4 — 'Friday, in one day' day-arc broadsheet.
+"""News-image 20261204 v4-fix — 'Friday, in one day' day-arc broadsheet.
 
 Draws entry.png (1024x1024, <1 MiB) with PIL + OFL fonts in fonts/.
 Every figure is verified (research + Phase 0 files, kept out of this
 repo). Deterministic: no randomness, no clock, fixed layout.
-All scenes are drawn in code; no photos.
+All scenes are drawn in code, animation style: thick outlines, flat
+cel-shaded colour, rounded expressive shapes. No photos.
+
+Fixes vs v4 (a7f2d41): red data badges moved completely OFF the artwork
+into a dedicated badge row in the card's text zone (no badge overlaps any
+drawn element); all scenes restyled as bold animation illustrations;
+M6 deck no longer conflates the selloff with the 10-Q delay; all 13
+PLACE · FIELD labels restored.
 """
 import hashlib
+import math
 import os
 import sys
 
@@ -22,14 +30,19 @@ CREAM_CARD = (253, 250, 243)
 GOLD = (201, 162, 39)
 GOLD_LT = (232, 196, 90)
 RED = (185, 28, 28)
+RED_DK = (140, 18, 18)
 TEAL = (15, 118, 110)
 INK = (22, 26, 34)
 MUTED = (96, 98, 106)
 WHITE = (255, 255, 255)
 SKY_NIGHT = (10, 22, 44)
-DAWN_TOP = (40, 34, 68)
-DAWN_BAND = (214, 116, 64)
+SKY_NIGHT2 = (18, 36, 70)
+DAWN_TOP = (46, 32, 74)
+DAWN_MID = (150, 70, 90)
+DAWN_BAND = (224, 122, 62)
 SEA_DK = (9, 26, 48)
+SEA_LT = (24, 68, 110)
+OUTLINE = (16, 20, 32)
 
 PILL = {
     "CONFIRMED": (21, 128, 61),
@@ -88,293 +101,426 @@ def fit_or_flag(dr, s, f, maxw, what):
     return True
 
 
-def pill_w(dr, label):
+def pill_w(dr, label, size=11):
     """Pill width without drawing (measuring must not paint)."""
-    return int(dr.textlength(label, font=sans(11))) + 12
+    return int(dr.textlength(label, font=sans(size))) + 12
 
 
-def pill(dr, x, y, label, h=16):
+def pill(dr, x, y, label, size=11, h=16):
     """Status pill; returns width used."""
-    f = sans(11)
+    f = sans(size)
     w = int(dr.textlength(label, font=f)) + 12
-    dr.rounded_rectangle([x, y, x + w, y + h], radius=h // 2, fill=PILL[label])
-    dr.text((x + 6, y + 2), label, font=f, fill=WHITE)
+    dr.rounded_rectangle([x, y, x + w, y + h], radius=h // 2, fill=PILL[label],
+                         outline=OUTLINE, width=1)
+    dr.text((x + 6, y + (h - size) // 2 - 1), label, font=f, fill=WHITE)
     return w
 
 
-def badge_w(dr, label):
+def badge_w(dr, label, size=11):
     """Badge width without drawing."""
-    return int(dr.textlength(label, font=sans(11))) + 12
+    return int(dr.textlength(label, font=sans(size))) + 12
 
 
-def badge(dr, x, y, label, fill=RED):
-    """Data badge; returns width used."""
-    f = sans(11)
+def badge(dr, x, y, label, size=11, h=17):
+    """Red data badge (text zone only — never over artwork)."""
+    f = sans(size)
     w = int(dr.textlength(label, font=f)) + 12
-    dr.rectangle([x, y, x + w, y + 17], fill=fill)
-    dr.text((x + 6, y + 3), label, font=f, fill=WHITE)
+    dr.rounded_rectangle([x, y, x + w, y + h], radius=4, fill=RED,
+                         outline=OUTLINE, width=2)
+    dr.text((x + 6, y + (h - size) // 2 - 1), label, font=f, fill=WHITE)
     return w
 
 
 def num_badge(dr, x, y, n, d=17):
-    """Numbered gold circle badge."""
+    """Numbered gold circle badge with thick outline."""
     f = sans(11)
-    dr.ellipse([x, y, x + d, y + d], fill=GOLD)
+    dr.ellipse([x, y, x + d, y + d], fill=GOLD, outline=OUTLINE, width=2)
     t = str(n)
     twd = dr.textlength(t, font=f)
     dr.text((x + (d - twd) / 2, y + 2), t, font=f, fill=NAVY)
     return d
 
 
-# ================= scenes (all drawn shapes, no photos) =================
-
 def _stars(dr, x, y, w, h, pts):
     for (sx, sy, r) in pts:
-        dr.ellipse([x + sx - r, y + sy - r, x + sx + r, y + sy + r], fill=(220, 225, 240))
+        dr.ellipse([x + sx - r, y + sy - r, x + sx + r, y + sy + r], fill=(226, 231, 244))
 
+
+def _glow(dr, cx, cy, r, cols):
+    """Layered solid halos (no alpha): warm glow around a light source."""
+    for i, c in enumerate(cols):
+        rr = r * (len(cols) - i) // len(cols)
+        dr.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], fill=c)
+
+
+def _flame(dr, fx, fy, s):
+    """Cartoon flame: red outer, orange mid, yellow core, thick outline."""
+    dr.polygon([(fx - 9 * s, fy), (fx - 7 * s, fy - 12 * s), (fx - 2 * s, fy - 8 * s),
+                (fx + 1 * s, fy - 18 * s), (fx + 5 * s, fy - 9 * s),
+                (fx + 9 * s, fy - 13 * s), (fx + 9 * s, fy)],
+               fill=(226, 74, 28), outline=OUTLINE, width=2)
+    dr.polygon([(fx - 5 * s, fy), (fx - 3 * s, fy - 9 * s), (fx + 1 * s, fy - 5 * s),
+                (fx + 3 * s, fy - 11 * s), (fx + 5 * s, fy)],
+               fill=(255, 196, 66), outline=OUTLINE, width=1)
+
+
+def _moon(dr, x, y, r):
+    """Big cartoon moon: pale disc, darker crescent bite, crater dots."""
+    dr.ellipse([x, y, x + 2 * r, y + 2 * r], fill=(238, 234, 214),
+               outline=OUTLINE, width=2)
+    dr.ellipse([x + r // 2, y + r // 2, x + r, y + r], fill=(214, 208, 182))
+    dr.ellipse([x + r, y + r // 3, x + r + r // 3, y + r // 3 + r // 3],
+               fill=(214, 208, 182))
+    dr.ellipse([x + r // 4, y + r, x + r // 2, y + r + r // 4], fill=(214, 208, 182))
+
+
+# ================= hero scenes (animation style, ~328x80) =================
 
 def scene_kyiv(dr, x, y, w, h):
-    """Night sky, skyline with lit windows, candle row, flag at half-mast."""
+    """Night sky, chunky skyline with glowing windows, candle row with warm
+    glow, big Ukrainian flag at half-mast."""
     dr.rectangle([x, y, x + w, y + h], fill=SKY_NIGHT)
-    _stars(dr, x, y, w, h, [(18, 12, 2), (52, 7, 1), (96, 16, 2), (150, 9, 1),
-                             (205, 14, 2), (258, 8, 1), (295, 18, 2), (120, 26, 1)])
-    # skyline
-    base = y + h - 34
-    for bx, bw, bh in [(0, 46, 52), (48, 34, 74), (84, 52, 44), (138, 30, 66),
-                       (170, 44, 38), (216, 36, 58), (254, 44, 46), (298, 30, 62)]:
-        dr.rectangle([x + bx, base - bh + 22, x + bx + bw, base + 22], fill=(24, 38, 62))
-        for wy in range(base - bh + 28, base + 16, 10):
-            for wx in range(x + bx + 6, x + bx + bw - 4, 10):
-                if (wx + wy) % 20 == 0:
-                    dr.rectangle([wx, wy, wx + 3, wy + 4], fill=(240, 200, 90))
-    # flag pole at half-mast (left)
-    dr.rectangle([x + 12, y + 8, x + 14, base + 22], fill=(200, 200, 200))
-    dr.rectangle([x + 14, y + 16, x + 44, y + 24], fill=(36, 90, 190))
-    dr.rectangle([x + 14, y + 24, x + 44, y + 32], fill=(240, 200, 60))
-    # candle row
-    for i in range(7):
-        cx = x + 66 + i * 34
-        dr.rectangle([cx, base + 6, cx + 8, base + 22], fill=(232, 226, 210))
-        dr.ellipse([cx + 1, base - 2, cx + 7, base + 8], fill=(255, 190, 60))
-        dr.ellipse([cx + 3, base + 1, cx + 5, base + 6], fill=(255, 230, 140))
+    _stars(dr, x, y, w, h, [(16, 10, 2), (60, 7, 1), (110, 14, 2), (170, 8, 1),
+                             (230, 12, 2), (290, 8, 1), (140, 24, 1), (260, 26, 1)])
+    _moon(dr, x + w - 52, y + 6, 13)
+    base = y + h - 26
+    # skyline: chunky rounded buildings, thick outlines, cel-shaded sides
+    for bx, bw, bh in [(0, 44, 40), (48, 32, 56), (84, 48, 34), (136, 30, 50),
+                       (170, 42, 30), (216, 34, 44), (254, 42, 36), (298, 30, 48)]:
+        top = base - bh + 16
+        dr.rounded_rectangle([x + bx, top, x + bx + bw, base + 16], radius=3,
+                             fill=(30, 48, 78), outline=OUTLINE, width=2)
+        dr.rectangle([x + bx + bw - 9, top + 3, x + bx + bw - 2, base + 14],
+                     fill=(20, 34, 58))
+        for wy in range(top + 8, base + 10, 11):
+            for wx in range(x + bx + 6, x + bx + bw - 8, 11):
+                if (wx + wy) % 22 == 0:
+                    dr.rectangle([wx, wy, wx + 4, wy + 5], fill=(255, 205, 95),
+                                 outline=OUTLINE, width=1)
+    # flag pole + big flag at half-mast (left)
+    dr.rectangle([x + 12, y + 6, x + 15, base + 16], fill=(210, 210, 210),
+                 outline=OUTLINE, width=1)
+    dr.polygon([(x + 15, y + 14), (x + 52, y + 10), (x + 52, y + 20), (x + 15, y + 24)],
+               fill=(40, 96, 196), outline=OUTLINE, width=2)
+    dr.polygon([(x + 15, y + 24), (x + 52, y + 20), (x + 52, y + 30), (x + 15, y + 34)],
+               fill=(245, 205, 70), outline=OUTLINE, width=2)
+    # candle row: 6 big candles, thick outlines, glowing flames
+    for i in range(6):
+        cx = x + 74 + i * 38
+        _glow(dr, cx + 5, base + 2, 13, [(64, 48, 24), (96, 72, 32), (140, 100, 40)])
+        dr.rectangle([cx, base + 8, cx + 10, base + 20], fill=(240, 232, 214),
+                     outline=OUTLINE, width=2)
+        _flame(dr, cx + 5, base + 8, 1)
+    # ground shadow band
+    dr.rectangle([x, base + 20, x + w, y + h], fill=(8, 16, 34))
 
 
 def scene_train(dr, x, y, w, h):
-    """Dawn sky, green armoured train crossing a bridge."""
+    """Dawn gradient, big low sun with rays, green rounded train with thick
+    outline and motion lines crossing a chunky bridge."""
     for i in range(h):
         t = i / max(1, h - 1)
-        r = int(DAWN_TOP[0] + (DAWN_BAND[0] - DAWN_TOP[0]) * t)
-        g = int(DAWN_TOP[1] + (DAWN_BAND[1] - DAWN_TOP[1]) * t)
-        b = int(DAWN_TOP[2] + (DAWN_BAND[2] - DAWN_TOP[2]) * t)
+        if t < 0.45:
+            u = t / 0.45
+            r = int(DAWN_TOP[0] + (DAWN_MID[0] - DAWN_TOP[0]) * u)
+            g = int(DAWN_TOP[1] + (DAWN_MID[1] - DAWN_TOP[1]) * u)
+            b = int(DAWN_TOP[2] + (DAWN_MID[2] - DAWN_TOP[2]) * u)
+        else:
+            u = (t - 0.45) / 0.55
+            r = int(DAWN_MID[0] + (DAWN_BAND[0] - DAWN_MID[0]) * u)
+            g = int(DAWN_MID[1] + (DAWN_BAND[1] - DAWN_MID[1]) * u)
+            b = int(DAWN_MID[2] + (DAWN_BAND[2] - DAWN_MID[2]) * u)
         dr.line([(x, y + i), (x + w, y + i)], fill=(r, g, b))
-    # sun low on horizon
-    dr.ellipse([x + w - 66, y + h - 52, x + w - 26, y + h - 12], fill=(255, 214, 130))
-    # bridge
-    by = y + h - 26
-    dr.rectangle([x, by, x + w, by + 8], fill=(52, 44, 40))
-    for ax in range(x + 8, x + w - 8, 34):
-        dr.arc([ax, by - 12, ax + 30, by + 10], 180, 360, fill=(52, 44, 40), width=3)
-    # green train
-    ty = by - 34
-    dr.rounded_rectangle([x + 22, ty, x + w - 22, ty + 30], radius=6, fill=(28, 92, 54))
-    dr.rectangle([x + 22, ty + 12, x + w - 22, ty + 16], fill=(200, 170, 60))
+    # big low sun with rays (right)
+    sx, sy = x + w - 52, y + h - 34
+    for k in range(10):
+        a = k * math.pi / 5
+        dr.line([(sx + int(20 * math.cos(a)), sy + int(20 * math.sin(a))),
+                 (sx + int(29 * math.cos(a)), sy + int(29 * math.sin(a)))],
+                fill=(255, 214, 130), width=3)
+    dr.ellipse([sx - 18, sy - 18, sx + 18, sy + 18], fill=(255, 216, 140),
+               outline=OUTLINE, width=2)
+    # motion streaks behind the train
+    for my in (y + 16, y + 24, y + 32):
+        dr.line([(x + 8, my), (x + 66, my)], fill=(255, 226, 160), width=3)
+    # bridge: thick deck + chunky arches
+    by = y + h - 22
+    dr.rectangle([x, by, x + w, by + 7], fill=(58, 48, 42), outline=OUTLINE, width=2)
+    for ax in range(x + 10, x + w - 10, 40):
+        dr.arc([ax, by - 12, ax + 34, by + 10], 180, 360, fill=(58, 48, 42), width=4)
+    for ax in range(x + 10, x + w - 10, 40):
+        dr.rectangle([ax + 15, by + 7, ax + 19, y + h], fill=(58, 48, 42))
+    # green armoured train: rounded body, cel shade, gold stripe, bright windows
+    ty = by - 32
+    dr.rounded_rectangle([x + 26, ty, x + w - 26, ty + 30], radius=8,
+                         fill=(34, 110, 64), outline=OUTLINE, width=3)
+    dr.rounded_rectangle([x + 26, ty + 20, x + w - 26, ty + 30], radius=6,
+                         fill=(22, 78, 44))
+    dr.rectangle([x + 30, ty + 13, x + w - 30, ty + 17], fill=(214, 178, 70),
+                 outline=OUTLINE, width=1)
     for i in range(6):
-        wx = x + 36 + i * 42
-        dr.rectangle([wx, ty + 5, wx + 26, ty + 11], fill=(255, 236, 170))
-    dr.rectangle([x + w - 46, ty + 18, x + w - 28, ty + 28], fill=(20, 20, 20))
-    dr.ellipse([x + 44, ty + 28, x + 56, ty + 36], fill=(18, 18, 18))
-    dr.ellipse([x + w - 64, ty + 28, x + w - 52, ty + 36], fill=(18, 18, 18))
+        wx = x + 40 + i * 44
+        dr.rounded_rectangle([wx, ty + 5, wx + 28, ty + 12], radius=2,
+                             fill=(255, 240, 180), outline=OUTLINE, width=1)
+    # smoke puffs (rounded clouds) from the chimney
+    dr.ellipse([x + w - 52, ty - 12, x + w - 34, ty + 2], fill=(240, 236, 228),
+               outline=OUTLINE, width=2)
+    dr.ellipse([x + w - 40, ty - 20, x + w - 22, ty - 6], fill=(240, 236, 228),
+               outline=OUTLINE, width=2)
+    # wheels
+    for wx in (x + 56, x + w - 72):
+        dr.ellipse([wx, ty + 28, wx + 14, ty + 38], fill=(20, 20, 22),
+                   outline=OUTLINE, width=2)
+        dr.ellipse([wx + 5, ty + 33, wx + 9, ty + 37], fill=(200, 200, 200))
 
 
 def scene_tanker(dr, x, y, w, h):
-    """Night sea, tanker silhouette, mine with spikes, flame."""
+    """Night sea: big moon, chunky tanker with thick outline and containers,
+    cartoon spiky mine, layered flame, stylised scallop waves."""
     dr.rectangle([x, y, x + w, y + h], fill=SKY_NIGHT)
-    _stars(dr, x, y, w, h, [(22, 10, 2), (70, 16, 1), (140, 8, 2), (210, 12, 1),
-                             (270, 9, 2), (310, 18, 1)])
-    # moon
-    dr.ellipse([x + w - 48, y + 8, x + w - 22, y + 34], fill=(235, 232, 210))
-    # sea
-    sy = y + h - 30
+    _stars(dr, x, y, w, h, [(20, 10, 2), (76, 14, 1), (150, 8, 2), (220, 12, 1),
+                             (290, 9, 2), (120, 22, 1)])
+    _moon(dr, x + w - 56, y + 6, 12)
+    sy = y + h - 28
+    # sea: dark base + scalloped wave crests
     dr.rectangle([x, sy, x + w, y + h], fill=SEA_DK)
-    for wx in range(x + 6, x + w - 6, 26):
-        dr.line([(wx, sy + 8), (wx + 14, sy + 8)], fill=(60, 90, 130), width=2)
-        dr.line([(wx + 8, sy + 18), (wx + 22, sy + 18)], fill=(50, 78, 116), width=2)
-    # tanker
-    hx = x + 30
-    dr.rectangle([hx, sy - 22, hx + 190, sy + 2], fill=(16, 16, 20))
-    for cx in range(hx + 8, hx + 180, 26):
-        dr.rectangle([cx, sy - 38, cx + 20, sy - 22], fill=(110, 40, 34))
-    dr.rectangle([hx + 196, sy - 44, hx + 214, sy + 2], fill=(30, 30, 34))
-    dr.rectangle([hx + 200, sy - 52, hx + 210, sy - 44], fill=(200, 200, 200))
-    # mine (spiky circle) right
-    mx, my, mr = x + w - 58, sy - 8, 11
+    for wx in range(x - 4, x + w, 30):
+        dr.arc([wx, sy - 8, wx + 30, sy + 10], 180, 360, fill=(90, 140, 190), width=3)
+    for wx in range(x + 8, x + w, 30):
+        dr.line([(wx, sy + 14), (wx + 14, sy + 14)], fill=(70, 110, 155), width=2)
+    # tanker: chunky hull with thick outline, cel shade, red containers
+    hx = x + 28
+    dr.rounded_rectangle([hx, sy - 22, hx + 196, sy + 4], radius=4,
+                         fill=(24, 24, 30), outline=OUTLINE, width=3)
+    dr.rectangle([hx + 4, sy - 6, hx + 192, sy + 2], fill=(48, 48, 58))
+    for i, cx in enumerate(range(hx + 10, hx + 178, 30)):
+        c = (150, 56, 44) if i % 2 == 0 else (176, 92, 40)
+        dr.rounded_rectangle([cx, sy - 40, cx + 24, sy - 22], radius=2,
+                             fill=c, outline=OUTLINE, width=2)
+    dr.rectangle([hx + 202, sy - 46, hx + 220, sy + 4], fill=(36, 36, 42),
+                 outline=OUTLINE, width=2)
+    dr.rectangle([hx + 206, sy - 54, hx + 216, sy - 46], fill=(220, 220, 220),
+                 outline=OUTLINE, width=1)
+    # cartoon mine: dark spiky sphere with white highlight + red danger ring
+    mx, my, mr = x + w - 52, sy - 6, 11
+    dr.ellipse([mx - mr - 5, my - mr - 5, mx + mr + 5, my + mr + 5],
+               outline=(226, 74, 28), width=2)
     for k in range(8):
-        import math
         a = k * math.pi / 4
-        dr.line([(mx + int(mr * 0.8 * math.cos(a)), my + int(mr * 0.8 * math.sin(a))),
-                 (mx + int((mr + 6) * math.cos(a)), my + int((mr + 6) * math.sin(a)))],
-                fill=(120, 120, 120), width=2)
-    dr.ellipse([mx - mr, my - mr, mx + mr, my + mr], fill=(70, 70, 74))
-    # flame above tanker mid
-    fx = hx + 95
-    dr.polygon([(fx - 12, sy - 22), (fx - 4, sy - 44), (fx + 2, sy - 30),
-                (fx + 8, sy - 48), (fx + 14, sy - 22)], fill=(230, 110, 30))
-    dr.polygon([(fx - 6, sy - 22), (fx - 1, sy - 36), (fx + 5, sy - 22)], fill=(255, 200, 60))
+        dr.line([(mx + int(mr * 0.7 * math.cos(a)), my + int(mr * 0.7 * math.sin(a))),
+                 (mx + int((mr + 7) * math.cos(a)), my + int((mr + 7) * math.sin(a)))],
+                fill=(150, 150, 150), width=3)
+    dr.ellipse([mx - mr, my - mr, mx + mr, my + mr], fill=(74, 74, 80),
+               outline=OUTLINE, width=2)
+    dr.ellipse([mx - 6, my - 7, mx - 1, my - 2], fill=(220, 220, 220))
+    # layered flame above the tanker mid-deck (kept inside the scene)
+    _flame(dr, hx + 100, sy - 14, 1.5)
 
+
+# ================= medium scenes (animation style, ~193x27) =================
 
 def scene_bank(dr, x, y, w, h):
-    dr.rectangle([x, y, x + w, y + h], fill=(238, 232, 214))
-    dr.rectangle([x + 8, y + 10, x + w - 8, y + 16], fill=NAVY)
-    dr.polygon([(x + 6, y + 10), (x + w // 2, y + 1), (x + w - 6, y + 10)], fill=NAVY)
-    for i in range(4):
-        cx = x + 16 + i * ((w - 32) // 3)
-        dr.rectangle([cx, y + 18, cx + 7, y + h - 8], fill=NAVY)
-    dr.rectangle([x + 8, y + h - 8, x + w - 8, y + h - 4], fill=NAVY)
-    dr.polygon([(x + w - 34, y + h - 26), (x + w - 22, y + h - 26),
-                (x + w - 22, y + h - 12), (x + w - 14, y + h - 12)], fill=RED)
+    """Chunky navy bank temple with thick outlines + red up arrow."""
+    dr.rectangle([x, y, x + w, y + h], fill=(240, 234, 216))
+    dr.polygon([(x + 52, y + 1), (x + w // 2, y + 8), (x + w - 52, y + 1)],
+               fill=NAVY, outline=OUTLINE, width=2)
+    dr.rectangle([x + 56, y + 8, x + w - 56, y + 11], fill=NAVY, outline=OUTLINE, width=1)
+    for i in range(3):
+        cx = x + 62 + i * 34
+        dr.rectangle([cx, y + 11, cx + 9, y + h - 4], fill=NAVY, outline=OUTLINE, width=1)
+    dr.rectangle([x + 52, y + h - 5, x + w - 52, y + h - 2], fill=NAVY)
+    # red up arrow (right)
+    ax = x + w - 22
+    dr.polygon([(ax, y + 3), (ax + 12, y + 3), (ax + 6, y + 11)], fill=RED,
+               outline=OUTLINE, width=1)
+    dr.rectangle([ax + 3, y + 10, ax + 9, y + h - 6], fill=RED, outline=OUTLINE, width=1)
 
 
 def scene_bars_down(dr, x, y, w, h):
-    dr.rectangle([x, y, x + w, y + h], fill=(238, 232, 214))
-    vals = [0.85, 0.7, 0.78, 0.55, 0.62, 0.4]
+    """Chunky descending bars with thick outlines + red falling arrow line."""
+    dr.rectangle([x, y, x + w, y + h], fill=(240, 234, 216))
+    vals = [0.9, 0.72, 0.8, 0.56, 0.64, 0.42]
     bw = (w - 16) // len(vals)
     for i, v in enumerate(vals):
-        bh = int((h - 14) * v)
-        c = (150, 60, 60) if i % 2 else (90, 110, 150)
-        dr.rectangle([x + 8 + i * bw, y + h - 6 - bh, x + 8 + (i + 1) * bw - 3, y + h - 6], fill=c)
-    dr.line([(x + 6, y + 8), (x + w - 8, y + h - 12)], fill=RED, width=3)
+        bh = int((h - 8) * v)
+        c = (178, 72, 60) if i % 2 else (96, 118, 158)
+        dr.rounded_rectangle([x + 8 + i * bw, y + h - 4 - bh,
+                              x + 8 + (i + 1) * bw - 4, y + h - 4], radius=2,
+                             fill=c, outline=OUTLINE, width=2)
+    dr.line([(x + 6, y + 4), (x + w - 10, y + h - 8)], fill=RED, width=3)
+    dr.polygon([(x + w - 14, y + h - 12), (x + w - 4, y + h - 12),
+                (x + w - 9, y + h - 2)], fill=RED, outline=OUTLINE, width=1)
 
 
 def scene_skyline_line(dr, x, y, w, h):
-    dr.rectangle([x, y, x + w, y + h], fill=(30, 38, 56))
-    for bx, bw, bh in [(4, 22, 26), (30, 18, 36), (52, 26, 22), (82, 20, 32), (106, 24, 26)]:
-        dr.rectangle([x + bx, y + h - 8 - bh, x + bx + bw, y + h - 8], fill=(16, 22, 36))
-        for wy in range(y + h - bh - 2, y + h - 12, 7):
-            for wx in range(x + bx + 4, x + bx + bw - 3, 7):
+    """Dark city blocks with glowing windows + red falling chart line."""
+    dr.rectangle([x, y, x + w, y + h], fill=(32, 40, 58))
+    for bx, bw, bh in [(4, 24, 16), (32, 20, 22), (56, 28, 13), (88, 22, 19),
+                       (114, 26, 15), (144, 22, 21), (170, 18, 12)]:
+        dr.rectangle([x + bx, y + h - 4 - bh, x + bx + bw, y + h - 4],
+                     fill=(16, 22, 36), outline=OUTLINE, width=2)
+        for wy in range(y + h - bh + 2, y + h - 8, 7):
+            for wx in range(x + bx + 4, x + bx + bw - 4, 7):
                 if (wx + wy) % 14 == 0:
-                    dr.rectangle([wx, wy, wx + 2, wy + 3], fill=(240, 200, 90))
-    dr.line([(x + 4, y + 10), (x + w // 2, y + 20), (x + w - 6, y + h - 14)], fill=(230, 70, 60), width=3)
+                    dr.rectangle([wx, wy, wx + 3, wy + 3], fill=(255, 205, 95))
+    dr.line([(x + 4, y + 5), (x + w // 2, y + 13), (x + w - 6, y + h - 8)],
+            fill=(240, 80, 60), width=3)
 
 
 def scene_train_halt(dr, x, y, w, h):
-    dr.rectangle([x, y, x + w, y + h], fill=(238, 232, 214))
-    dr.rectangle([x + 22, y + 6, x + w - 22, y + h - 10], fill=(52, 72, 110))
-    dr.rectangle([x + 30, y + 12, x + w - 30, y + 22], fill=(200, 220, 240))
-    dr.rectangle([x + 30, y + 28, x + w - 30, y + 32], fill=(200, 170, 60))
-    dr.line([(x + 14, y + h - 6), (x + w - 14, y + h - 6)], fill=(60, 60, 60), width=3)
-    dr.line([(x + w - 34, y + 4), (x + w - 8, y + 30)], fill=RED, width=4)
-    dr.line([(x + w - 8, y + 4), (x + w - 34, y + 30)], fill=RED, width=4)
+    """Blue train front with thick outline + big red X (halted)."""
+    dr.rectangle([x, y, x + w, y + h], fill=(240, 234, 216))
+    dr.rounded_rectangle([x + 60, y + 2, x + w - 60, y + h - 6], radius=5,
+                         fill=(62, 86, 128), outline=OUTLINE, width=3)
+    dr.rounded_rectangle([x + 70, y + 6, x + w - 70, y + 13], radius=2,
+                         fill=(205, 224, 242), outline=OUTLINE, width=1)
+    dr.rectangle([x + 70, y + 16, x + w - 70, y + 19], fill=(214, 178, 70))
+    dr.line([(x + 14, y + h - 3), (x + w - 14, y + h - 3)], fill=(70, 70, 70), width=3)
+    # big red X over the right side
+    cx0, cy0 = x + w - 34, y + 3
+    dr.line([(cx0, cy0), (cx0 + 20, cy0 + 20)], fill=RED, width=5)
+    dr.line([(cx0 + 20, cy0), (cx0, cy0 + 20)], fill=RED, width=5)
 
 
 def scene_sun(dr, x, y, w, h):
-    dr.rectangle([x, y, x + w, y + h], fill=(252, 226, 160))
-    cx, cy = x + w // 2, y + h // 2 - 4
-    for k in range(8):
-        import math
-        a = k * math.pi / 4
-        dr.line([(cx + int(20 * math.cos(a)), cy + int(20 * math.sin(a))),
-                 (cx + int(28 * math.cos(a)), cy + int(28 * math.sin(a)))],
-                fill=(230, 140, 40), width=3)
-    dr.ellipse([cx - 16, cy - 16, cx + 16, cy + 16], fill=(240, 120, 30))
-    dr.rectangle([x + w - 26, y + 6, x + w - 18, y + h - 6], fill=(200, 60, 50))
-    dr.rectangle([x + w - 22, y + 10, x + w - 20, y + h - 10], fill=WHITE)
+    """Big cartoon sun: bold disc, thick rays, red thermometer bar."""
+    dr.rectangle([x, y, x + w, y + h], fill=(252, 228, 164))
+    cx, cy = x + w // 2 - 8, y + h // 2
+    for k in range(10):
+        a = k * math.pi / 5
+        dr.line([(cx + int(15 * math.cos(a)), cy + int(15 * math.sin(a))),
+                 (cx + int(22 * math.cos(a)), cy + int(22 * math.sin(a)))],
+                fill=(232, 138, 40), width=3)
+    dr.ellipse([cx - 13, cy - 13, cx + 13, cy + 13], fill=(242, 122, 34),
+               outline=OUTLINE, width=2)
+    dr.ellipse([cx - 8, cy - 8, cx - 1, cy - 1], fill=(255, 205, 110))
+    # thermometer bar (right)
+    dr.rounded_rectangle([x + w - 18, y + 3, x + w - 10, y + h - 3], radius=3,
+                         fill=WHITE, outline=OUTLINE, width=2)
+    dr.rectangle([x + w - 16, y + h - 9, x + w - 12, y + h - 5], fill=RED)
+    dr.ellipse([x + w - 19, y + h - 9, x + w - 9, y + h - 1], fill=RED,
+               outline=OUTLINE, width=1)
 
 
 def scene_gavel(dr, x, y, w, h):
-    dr.rectangle([x, y, x + w, y + h], fill=(238, 232, 214))
-    dr.rectangle([x + 10, y + 8, x + w - 10, y + 14], fill=NAVY)
-    dr.polygon([(x + 12, y + 8), (x + w // 2, y + 1), (x + w - 12, y + 8)], fill=NAVY)
+    """Courthouse triangle + chunky gavel with thick outlines."""
+    dr.rectangle([x, y, x + w, y + h], fill=(240, 234, 216))
+    dr.polygon([(x + 8, y + 9), (x + 52, y + 1), (x + 96, y + 9)],
+               fill=NAVY, outline=OUTLINE, width=2)
     for i in range(3):
-        cx = x + 20 + i * ((w - 40) // 2)
-        dr.rectangle([cx, y + 16, cx + 6, y + h - 10], fill=NAVY)
-    dr.rectangle([x + w - 44, y + h - 24, x + w - 14, y + h - 18], fill=(120, 84, 40))
-    dr.rectangle([x + w - 40, y + h - 30, x + w - 18, y + h - 24], fill=(90, 60, 26))
+        cx = x + 18 + i * 26
+        dr.rectangle([cx, y + 11, cx + 7, y + h - 3], fill=NAVY, outline=OUTLINE, width=1)
+    # gavel (right): angled head + handle
+    dr.rounded_rectangle([x + w - 52, y + 4, x + w - 22, y + 13], radius=3,
+                         fill=(132, 92, 46), outline=OUTLINE, width=2)
+    dr.rectangle([x + w - 40, y + 12, x + w - 34, y + h - 4], fill=(96, 64, 30),
+                 outline=OUTLINE, width=1)
+    dr.rectangle([x + w - 48, y + h - 5, x + w - 26, y + h - 2], fill=(120, 84, 40),
+                 outline=OUTLINE, width=1)
 
 
 def scene_scales(dr, x, y, w, h):
-    dr.rectangle([x, y, x + w, y + h], fill=(238, 232, 214))
+    """Gold balance scales, tilted beam, thick outlines."""
+    dr.rectangle([x, y, x + w, y + h], fill=(240, 234, 216))
     cx = x + w // 2
-    dr.rectangle([cx - 2, y + 6, cx + 2, y + h - 10], fill=NAVY)
-    dr.line([(cx - 34, y + 10), (cx + 34, y + 10)], fill=NAVY, width=3)
-    for s in (-1, 1):
+    dr.rectangle([cx - 2, y + 3, cx + 2, y + h - 4], fill=NAVY, outline=OUTLINE, width=1)
+    dr.line([(cx - 36, y + 6), (cx + 36, y + 10)], fill=NAVY, width=3)
+    for s, py in ((-1, 6), (1, 10)):
         px = cx + s * 30
-        dr.line([(px, y + 10), (px - 8, y + 26)], fill=NAVY, width=2)
-        dr.line([(px, y + 10), (px + 8, y + 26)], fill=NAVY, width=2)
-        dr.polygon([(px - 12, y + 26), (px + 12, y + 26), (px, y + 34)], fill=GOLD)
-    dr.ellipse([cx - 5, y + 4, cx + 5, y + 12], fill=GOLD)
+        dr.line([(px, py), (px - 9, py + 12)], fill=NAVY, width=2)
+        dr.line([(px, py), (px + 9, py + 12)], fill=NAVY, width=2)
+        dr.polygon([(px - 13, py + 12), (px + 13, py + 12), (px, py + 19)],
+                   fill=GOLD, outline=OUTLINE, width=2)
+    dr.ellipse([cx - 5, y + 2, cx + 5, y + 9], fill=GOLD, outline=OUTLINE, width=1)
 
 
 def scene_folder(dr, x, y, w, h):
-    dr.rectangle([x, y, x + w, y + h], fill=(238, 232, 214))
-    dr.rectangle([x + 16, y + 12, x + w - 16, y + h - 8], fill=(196, 160, 90))
-    dr.rectangle([x + 16, y + 8, x + 52, y + 13], fill=(196, 160, 90))
-    dr.rectangle([x + 24, y + 18, x + w - 24, y + h - 14], fill=(250, 246, 236))
-    dr.line([(x + 30, y + 26), (x + w - 30, y + 26)], fill=MUTED, width=2)
-    dr.line([(x + 30, y + 32), (x + w - 40, y + 32)], fill=MUTED, width=2)
-    dr.rectangle([x + w // 2 - 34, y + h - 22, x + w // 2 + 34, y + h - 10], fill=RED)
-    dr.text((x + w // 2 - 28, y + h - 20), "SECRET", font=sans(9), fill=WHITE)
+    """Manila folder with white paper + red SECRET stamp band."""
+    dr.rectangle([x, y, x + w, y + h], fill=(240, 234, 216))
+    dr.rounded_rectangle([x + 52, y + 6, x + w - 52, y + h - 3], radius=3,
+                         fill=(206, 168, 96), outline=OUTLINE, width=2)
+    dr.rectangle([x + 52, y + 3, x + 88, y + 8], fill=(206, 168, 96),
+                 outline=OUTLINE, width=1)
+    dr.rectangle([x + 60, y + 10, x + w - 60, y + h - 7], fill=(252, 248, 238),
+                 outline=OUTLINE, width=1)
+    dr.line([(x + 66, y + 15), (x + w - 66, y + 15)], fill=MUTED, width=2)
+    dr.line([(x + 66, y + 20), (x + w - 76, y + 20)], fill=MUTED, width=2)
+    dr.rectangle([x + w // 2 - 30, y + h - 12, x + w // 2 + 30, y + h - 3],
+                 fill=RED, outline=OUTLINE, width=1)
+    dr.text((x + w // 2 - 24, y + h - 11), "SECRET", font=sans(9), fill=WHITE)
 
 
 def scene_intercept(dr, x, y, w, h):
-    dr.rectangle([x, y, x + w, y + h], fill=(16, 30, 54))
-    _stars(dr, x, y, w, h, [(14, 8, 1), (48, 14, 2), (96, 7, 1)])
-    dr.line([(x + 8, y + h - 10), (x + w // 2, y + 12)], fill=(240, 200, 90), width=2)
-    dr.line([(x + w - 8, y + h - 16), (x + w // 2, y + 12)], fill=(120, 180, 240), width=2)
-    bx, by = x + w // 2, y + 12
+    """Night sky, two missile trails converging into a cartoon starburst."""
+    dr.rectangle([x, y, x + w, y + h], fill=(18, 34, 60))
+    _stars(dr, x, y, w, h, [(14, 6, 1), (52, 10, 2), (100, 5, 1), (160, 8, 1)])
+    bx, by = x + w // 2, y + 10
+    dr.line([(x + 8, y + h - 6), (bx, by)], fill=(245, 205, 100), width=2)
+    dr.line([(x + w - 8, y + h - 8), (bx, by)], fill=(130, 185, 245), width=2)
     for k in range(8):
-        import math
         a = k * math.pi / 4
-        dr.line([(bx, by), (bx + int(16 * math.cos(a)), by + int(16 * math.sin(a)))],
-                fill=(255, 190, 60), width=2)
-    dr.ellipse([bx - 5, by - 5, bx + 5, by + 5], fill=(255, 230, 140))
-    dr.arc([x + w // 2 - 30, y + h - 26, x + w // 2 + 30, y + h + 6], 180, 360,
-           fill=(120, 200, 170), width=3)
+        dr.line([(bx, by), (bx + int(13 * math.cos(a)), by + int(13 * math.sin(a)))],
+                fill=(255, 195, 70), width=2)
+    dr.ellipse([bx - 5, by - 5, bx + 5, by + 5], fill=(255, 232, 150),
+               outline=OUTLINE, width=1)
+    dr.arc([x + w // 2 - 34, y + h - 18, x + w // 2 + 34, y + h + 8], 180, 360,
+           fill=(130, 205, 175), width=3)
 
 
 def scene_price_tag(dr, x, y, w, h):
-    dr.rectangle([x, y, x + w, y + h], fill=(238, 232, 214))
-    dr.rounded_rectangle([x + 22, y + 8, x + w - 22, y + h - 8], radius=6, fill=WHITE)
-    dr.ellipse([x + 32, y + 12, x + 38, y + 18], fill=(200, 200, 200))
-    dr.text((x + 46, y + 10), "WAS $9", font=sans(11), fill=MUTED)
-    dr.text((x + 46, y + 22), "NOW $7", font=sans(12), fill=INK)
-    dr.line([(x + 26, y + h - 12), (x + w - 26, y + 12)], fill=RED, width=3)
+    """White price tag, thick outline, WAS $9 struck through, NOW $7 bold.
+    (The tag is the scene itself; the red COURT RULING badge now lives in
+    the card's text zone and never touches it.)"""
+    dr.rectangle([x, y, x + w, y + h], fill=(240, 234, 216))
+    dr.rounded_rectangle([x + 34, y + 3, x + w - 34, y + h - 3], radius=6,
+                         fill=WHITE, outline=OUTLINE, width=3)
+    dr.ellipse([x + 38, y + 9, x + 45, y + 16], fill=(200, 200, 200),
+               outline=OUTLINE, width=1)
+    tf = sans(11)
+    dr.text((x + 52, y + 7), "WAS $9 · NOW $7", font=tf, fill=INK)
+    dr.line([(x + 53, y + 13), (x + 99, y + 13)], fill=RED, width=3)
 
 
 # ================= map =================
 
 def draw_map(dr, x, y, w, h):
-    """Stylised continents + numbered pins (story nos. 1-13)."""
-    land = (168, 184, 148)
-    sea = (214, 228, 222)
-    dr.rectangle([x, y, x + w, y + h], fill=sea)
-    # rough continent blobs (own coordinates)
-    dr.polygon([(x + 18, y + 30), (x + 70, y + 14), (x + 118, y + 22),
-                (x + 128, y + 48), (x + 96, y + 66), (x + 52, y + 62),
-                (x + 22, y + 52)], fill=land)  # N America
-    dr.polygon([(x + 104, y + 78), (x + 132, y + 74), (x + 146, y + 96),
-                (x + 132, y + 128), (x + 112, y + 118), (x + 102, y + 96)],
-               fill=land)  # S America
-    dr.polygon([(x + 182, y + 18), (x + 208, y + 12), (x + 222, y + 26),
-                (x + 210, y + 42), (x + 188, y + 40)], fill=land)  # Europe
-    dr.polygon([(x + 184, y + 52), (x + 214, y + 48), (x + 232, y + 66),
-                (x + 226, y + 96), (x + 204, y + 110), (x + 188, y + 86),
-                (x + 180, y + 64)], fill=land)  # Africa
-    dr.polygon([(x + 226, y + 16), (x + 300, y + 10), (x + 348, y + 22),
-                (x + 352, y + 46), (x + 318, y + 62), (x + 268, y + 58),
-                (x + 238, y + 40)], fill=land)  # Asia
-    dr.polygon([(x + 306, y + 108), (x + 338, y + 104), (x + 348, y + 120),
-                (x + 328, y + 132), (x + 306, y + 126)], fill=land)  # Oceania
-    pins = {1: (204, 26), 2: (336, 40), 3: (260, 64), 4: (286, 54),
-            5: (66, 44), 6: (90, 34), 7: (192, 42), 8: (332, 116),
-            9: (326, 66), 10: (322, 30), 11: (78, 60), 12: (242, 50),
-            13: (316, 126)}
+    """Stylised continents with thick outlines + big numbered pins."""
+    land = (172, 188, 150)
+    land_dk = (148, 166, 124)
+    sea = (216, 230, 224)
+    dr.rectangle([x, y, x + w, y + h], fill=sea, outline=NAVY, width=1)
+    # rough continent blobs (own coordinates, sized for 388x158)
+    dr.polygon([(x + 18, y + 28), (x + 70, y + 12), (x + 118, y + 20),
+                (x + 128, y + 46), (x + 96, y + 64), (x + 52, y + 60),
+                (x + 22, y + 50)], fill=land, outline=NAVY, width=2)  # N America
+    dr.polygon([(x + 104, y + 76), (x + 132, y + 72), (x + 146, y + 94),
+                (x + 132, y + 126), (x + 112, y + 116), (x + 102, y + 94)],
+               fill=land, outline=NAVY, width=2)  # S America
+    dr.polygon([(x + 182, y + 16), (x + 208, y + 10), (x + 222, y + 24),
+                (x + 210, y + 40), (x + 188, y + 38)], fill=land_dk,
+               outline=NAVY, width=2)  # Europe
+    dr.polygon([(x + 184, y + 50), (x + 214, y + 46), (x + 232, y + 64),
+                (x + 226, y + 94), (x + 204, y + 108), (x + 188, y + 84),
+                (x + 180, y + 62)], fill=land, outline=NAVY, width=2)  # Africa
+    dr.polygon([(x + 226, y + 14), (x + 300, y + 8), (x + 348, y + 20),
+                (x + 352, y + 44), (x + 318, y + 60), (x + 268, y + 56),
+                (x + 238, y + 38)], fill=land, outline=NAVY, width=2)  # Asia
+    dr.polygon([(x + 306, y + 106), (x + 338, y + 102), (x + 348, y + 118),
+                (x + 328, y + 130), (x + 306, y + 124)], fill=land,
+               outline=NAVY, width=2)  # Oceania
+    pins = {1: (204, 24), 2: (336, 38), 3: (260, 62), 4: (286, 52),
+            5: (66, 42), 6: (90, 32), 7: (192, 40), 8: (332, 114),
+            9: (326, 64), 10: (322, 28), 11: (78, 58), 12: (242, 48),
+            13: (316, 124)}
     f = sans(11)
     for n, (px, py) in pins.items():
-        cx, cy = x + px - 8, y + py - 8
-        dr.ellipse([cx, cy, cx + 16, cy + 16], fill=RED, outline=WHITE, width=1)
+        cx, cy = x + px - 9, y + py - 9
+        dr.ellipse([cx + 1, cy + 2, cx + 19, cy + 20], fill=(0, 0, 0, 0))
+        dr.ellipse([cx, cy, cx + 18, cy + 18], fill=RED, outline=WHITE, width=2)
+        dr.ellipse([cx, cy, cx + 18, cy + 18], outline=OUTLINE, width=1)
         t = str(n)
         twd = dr.textlength(t, font=f)
-        dr.text((cx + (16 - twd) / 2, cy + 2), t, font=f, fill=WHITE)
+        dr.text((cx + (18 - twd) / 2, cy + 3), t, font=f, fill=WHITE)
 
 
 # ================= content data (all figures verified) =================
@@ -411,7 +557,7 @@ MEDIUMS = [
          src="BLS"),
     dict(n=6, place="USA · MARKETS", tag="CONFIRMED", badge="−2.37%", scene="skyline",
          head="Wall Street selloff deepens",
-         deck="Nasdaq −2.37%, S&P −1.47%. Nvidia −7.81% on 10-Q delay.",
+         deck="Nasdaq −2.37%, S&P −1.47%. Nvidia −7.81%.",
          src="Reuters · WSJ"),
     dict(n=7, place="ITALY · LABOUR", tag="CONFIRMED", badge="24-HOUR STRIKE", scene="halt",
          head="24-hour general strike stops Italy",
@@ -437,7 +583,7 @@ MEDIUMS = [
          head="Saudis down Houthi missile",
          deck="Destroyed early Friday. Second night running; no injuries.",
          src="Coalition via FanaNews"),
-    dict(n=13, place="AUSTRALIA · COURT", tag="OFFICIAL", badge="COURT RULING", scene="tag",
+    dict(n=13, place="AUSTRALIA · COURTS", tag="OFFICIAL", badge="COURT RULING", scene="tag",
          head="Woolworths 'Prices Dropped' ruled misleading",
          deck="All 12 sample tickets misled. 266 products hit.",
          src="ACCC · Federal Court"),
@@ -498,19 +644,19 @@ SCENES = {"kyiv": scene_kyiv, "train": scene_train, "tanker": scene_tanker,
 # ================= layout =================
 
 def section_masthead(dr):
-    dr.rectangle([0, 0, W, 112], fill=NAVY)
-    dr.rectangle([0, 110, W, 112], fill=GOLD)
+    dr.rectangle([0, 0, W, 106], fill=NAVY)
+    dr.rectangle([0, 104, W, 106], fill=GOLD)
     kick = "ONE DAY · ONE PAGE · ALL TIMES UTC"
     kf = sans(13)
     dr.text(((W - dr.textlength(kick, font=kf)) / 2, 8), kick, font=kf, fill=GOLD_LT)
-    tf = serif(54)
+    tf = serif(50)
     title = "Friday 4 December 2026"
-    dr.text(((W - dr.textlength(title, font=tf)) / 2, 26), title, font=tf, fill=WHITE)
+    dr.text(((W - dr.textlength(title, font=tf)) / 2, 24), title, font=tf, fill=WHITE)
     tick = ("Kyiv mourns its 13 · Kim comes home by train · Mines in Hormuz · "
             "India's surprise rate hike · US payrolls fall 6,000 · Sydney bakes at 41.7°C")
     sf = sans(13)
     fit_or_flag(dr, tick, sf, 1000, "masthead ticker")
-    dr.text(((W - dr.textlength(tick, font=sf)) / 2, 90), tick, font=sf, fill=(210, 216, 228))
+    dr.text(((W - dr.textlength(tick, font=sf)) / 2, 86), tick, font=sf, fill=(210, 216, 228))
     rf = sans(11)
     r1 = "28 STORIES · 6 CONTINENTS"
     r2 = "EVERY ITEM DATED 4 DEC"
@@ -518,17 +664,16 @@ def section_masthead(dr):
     dr.text((W - 12 - dr.textlength(r2, font=rf), 24), r2, font=rf, fill=WHITE)
 
 
-def section_numbers(dr, y0=116, h=46):
+def section_numbers(dr, y0=110, h=44):
     dr.rectangle([0, y0, W, y0 + h], fill=CREAM)
     dr.line([(0, y0), (W, y0)], fill=NAVY, width=2)
     dr.line([(0, y0 + h), (W, y0 + h)], fill=NAVY, width=2)
     lf = sans(12)
-    lab = "FRIDAY IN"
-    dr.text((12, y0 + 8), lab, font=lf, fill=NAVY, stroke_width=1, stroke_fill=NAVY)
-    dr.text((12, y0 + 24), "NUMBERS", font=lf, fill=NAVY, stroke_width=1, stroke_fill=NAVY)
+    dr.text((12, y0 + 6), "FRIDAY IN", font=lf, fill=NAVY, stroke_width=1, stroke_fill=NAVY)
+    dr.text((12, y0 + 22), "NUMBERS", font=lf, fill=NAVY, stroke_width=1, stroke_fill=NAVY)
     x0, x1 = 150, 1012
     slot = (x1 - x0) / 6.0
-    vf = serif(24)
+    vf = serif(22)
     for i, (val, lab2, sup) in enumerate(NUMBERS):
         cx = x0 + slot * (i + 0.5)
         vw = dr.textlength(val, font=vf)
@@ -540,20 +685,21 @@ def section_numbers(dr, y0=116, h=46):
         lf2 = sans(11)
         lw = dr.textlength(lab2, font=lf2)
         fit_or_flag(dr, lab2, lf2, slot - 4, "numbers label %s" % lab2)
-        dr.text((cx - lw / 2, y0 + 30), lab2, font=lf2, fill=MUTED)
+        dr.text((cx - lw / 2, y0 + 28), lab2, font=lf2, fill=MUTED)
         if i:
-            dr.line([(x0 + slot * i, y0 + 8), (x0 + slot * i, y0 + h - 8)], fill=(200, 192, 172), width=1)
+            dr.line([(x0 + slot * i, y0 + 7), (x0 + slot * i, y0 + h - 7)],
+                    fill=(200, 192, 172), width=1)
 
 
-def section_utc(dr, y0=166, h=34):
+def section_utc(dr, y0=158, h=32):
     dr.rectangle([0, y0, W, y0 + h], fill=TEAL)
     # sun (dawn) at left, moon (night) at right
-    dr.ellipse([14, y0 + 11, 28, y0 + 25], fill=GOLD_LT)
-    dr.ellipse([1002, y0 + 10, 1014, y0 + 24], fill=(235, 232, 210))
-    dr.ellipse([1006, y0 + 8, 1018, y0 + 22], fill=TEAL)
+    dr.ellipse([14, y0 + 10, 28, y0 + 24], fill=GOLD_LT)
+    dr.ellipse([1002, y0 + 9, 1014, y0 + 23], fill=(235, 232, 210))
+    dr.ellipse([1006, y0 + 7, 1018, y0 + 21], fill=TEAL)
     lf = sans(12)
     lab = "THE DAY IN UTC"
-    dr.text((34, y0 + 10), lab, font=lf, fill=WHITE, stroke_width=1, stroke_fill=WHITE)
+    dr.text((34, y0 + 9), lab, font=lf, fill=WHITE, stroke_width=1, stroke_fill=WHITE)
     x0, x1 = 150, 998
     slot = (x1 - x0) / 8.0
     tf = sans(11)
@@ -566,36 +712,42 @@ def section_utc(dr, y0=166, h=34):
             dr.text((cx + twd / 2 + 2, y0 + 3), sup, font=tf, fill=GOLD_LT)
         ww = dr.textlength(what, font=tf)
         fit_or_flag(dr, what, tf, slot - 4, "utc label %s" % what)
-        dr.text((cx - ww / 2, y0 + 18), what, font=tf, fill=(220, 240, 236))
+        dr.text((cx - ww / 2, y0 + 17), what, font=tf, fill=(220, 240, 236))
 
 
 def draw_hero(dr, hero, x, y, w, h):
+    """Hero card: clean scene on top, then badge row (badge + pill),
+    then num + place row, headline, deck, WHY IT MATTERS, source.
+    No badge ever touches the artwork."""
     dr.rectangle([x, y, x + w, y + h], fill=CREAM_CARD, outline=NAVY, width=1)
-    SCENES[hero["scene"]](dr, x + 1, y + 1, w - 2, 91)
-    bw = badge_w(dr, hero["badge"])
-    badge(dr, x + w - 8 - bw, y + 7, hero["badge"])
-    cy = y + 91 + 4
-    num_badge(dr, x + 8, cy, hero["n"])
+    SCENES[hero["scene"]](dr, x + 1, y + 1, w - 2, 80)
+    # badge row: red data badge left, status pill right
+    by = y + 84
+    badge(dr, x + 8, by, hero["badge"], size=11)
+    pw = pill_w(dr, hero["tag"], size=11)
+    pill(dr, x + w - 8 - pw, by, hero["tag"], size=11)
+    # num + place row
+    my = y + 104
+    num_badge(dr, x + 8, my, hero["n"])
     mf = sans(11)
-    dr.text((x + 29, cy + 2), hero["place"], font=mf, fill=INK, stroke_width=1, stroke_fill=INK)
-    pw = pill_w(dr, hero["tag"])
-    pill(dr, x + w - 8 - pw, cy, hero["tag"])
-    cy += 17 + 3
-    hf = serif(20)
+    dr.text((x + 29, my + 2), hero["place"], font=mf, fill=INK, stroke_width=1, stroke_fill=INK)
+    # headline
+    cy = y + 123
+    hf = serif(19)
     lines = wrap(dr, hero["head"], hf, w - 16)
-    cy = draw_wrapped(dr, x + 8, cy, lines, hf, NAVY, 23, max_lines=2)
-    cy += 3
+    cy = draw_wrapped(dr, x + 8, cy, lines, hf, NAVY, 20, max_lines=2)
+    cy += 2
     df = sans(12)
     dlines = wrap(dr, hero["deck"], df, w - 16)
-    cy = draw_wrapped(dr, x + 8, cy, dlines, df, INK, 14, max_lines=2)
-    cy += 3
+    cy = draw_wrapped(dr, x + 8, cy, dlines, df, INK, 13, max_lines=2)
+    cy += 2
     why = "WHY IT MATTERS: " + hero["why"]
     wf = sans(12)
     fit_or_flag(dr, why, wf, w - 16, "hero why %d" % hero["n"])
     dr.text((x + 8, cy), "WHY IT MATTERS: ", font=wf, fill=RED, stroke_width=1, stroke_fill=RED)
     px = x + 8 + dr.textlength("WHY IT MATTERS: ", font=wf)
     dr.text((px, cy), hero["why"], font=wf, fill=INK)
-    cy += 14 + 3
+    cy += 13 + 2
     sf = sans(11)
     dr.text((x + 8, cy), hero["src"], font=sf, fill=MUTED)
     if cy + 11 > y + h:
@@ -603,32 +755,35 @@ def draw_hero(dr, hero, x, y, w, h):
 
 
 def draw_medium(dr, med, x, y, w, h):
+    """Medium card: clean mini-scene on top, then badge row (badge + pill),
+    then num + full PLACE · FIELD row, headline, deck, source.
+    No badge ever touches the artwork."""
     dr.rectangle([x, y, x + w, y + h], fill=CREAM_CARD, outline=NAVY, width=1)
-    SCENES[med["scene"]](dr, x + 1, y + 1, w - 2, 32)
-    bw = badge_w(dr, med["badge"])
-    badge(dr, x + w - 8 - bw, y + 6, med["badge"])
-    cy = y + 32 + 2
-    num_badge(dr, x + 6, cy, med["n"], d=16)
+    SCENES[med["scene"]](dr, x + 1, y + 1, w - 2, 27)
+    # badge row: red data badge left, status pill right (10px fits all pairs)
+    by = y + 30
+    badge(dr, x + 6, by, med["badge"], size=10, h=16)
+    pw = pill_w(dr, med["tag"], size=10)
+    pill(dr, x + w - 6 - pw, by, med["tag"], size=10, h=16)
+    # num + full PLACE · FIELD row (no truncation — pill moved to badge row)
+    my = y + 48
+    num_badge(dr, x + 6, my, med["n"], d=16)
     mf = sans(11)
-    place = med["place"]
-    pw = pill_w(dr, med["tag"])
-    pill_x = x + w - 6 - pw
-    if dr.textlength(place, font=mf) > pill_x - (x + 26) - 4:
-        place = place.split(" · ")[0]
-    dr.text((x + 26, cy + 2), place, font=mf, fill=INK)
-    pill(dr, pill_x, cy, med["tag"])
-    cy += 17 + 2
-    hf = serif(15)
+    fit_or_flag(dr, med["place"], mf, w - 30, "medium place %d" % med["n"])
+    dr.text((x + 26, my + 2), med["place"], font=mf, fill=INK)
+    # headline
+    cy = y + 66
+    hf = serif(14)
     lines = wrap(dr, med["head"], hf, w - 12)
-    cy = draw_wrapped(dr, x + 6, cy, lines, hf, NAVY, 15, max_lines=2)
-    cy += 2
-    df = sans(12)
+    cy = draw_wrapped(dr, x + 6, cy, lines, hf, NAVY, 14, max_lines=2)
+    cy += 1
+    df = sans(11)
     dlines = wrap(dr, med["deck"], df, w - 12)
     cy = draw_wrapped(dr, x + 6, cy, dlines, df, INK, 12, max_lines=2)
-    cy += 2
-    sf = sans(11)
+    cy += 1
+    sf = sans(10)
     dr.text((x + 6, cy), med["src"], font=sf, fill=MUTED)
-    if cy + 11 > y + h:
+    if cy + 10 > y + h:
         _overflow.append("medium %d content overflows card" % med["n"])
 
 
@@ -650,7 +805,6 @@ def section_also(dr, x, y, w, h):
         nx = x + 10 + dr.textlength(num, font=tf) + 6
         ow = dr.textlength(outlet, font=tf)
         rx = x + w - 10 - ow
-        tw = 0
         if tag:
             tw = dr.textlength(tag, font=tf) + 8
             rx -= tw
@@ -666,14 +820,14 @@ def section_also(dr, x, y, w, h):
         _overflow.append("ALSO panel overflows by %d px" % (ly - (y + h)))
 
 
-def section_datecheck(dr, y0=886, h=56):
+def section_datecheck(dr, y0=888, h=56):
     dr.rectangle([12, y0, W - 12, y0 + h], fill=WHITE, outline=RED, width=2)
     hf = sans(12)
-    dr.text((22, y0 + 5), "DATE CHECK — NOT 4 DECEMBER, SO LEFT OUT",
+    dr.text((22, y0 + 4), "DATE CHECK — NOT 4 DECEMBER, SO LEFT OUT",
             font=hf, fill=RED, stroke_width=1, stroke_fill=RED)
     bf = sans(11)
     lines = wrap(dr, DATE_CHECK, bf, W - 44)
-    draw_wrapped(dr, 22, y0 + 21, lines, bf, INK, 12, max_lines=3)
+    draw_wrapped(dr, 22, y0 + 19, lines, bf, INK, 12, max_lines=3)
 
 
 def section_footer(dr, y0=948, h=64):
@@ -709,24 +863,24 @@ def build():
     section_masthead(dr)
     section_numbers(dr)
     section_utc(dr)
-    hx, hw, hh = 12, 328, 224
+    hx, hw, hh = 12, 328, 220
     for i, hero in enumerate(HEROES):
-        draw_hero(dr, hero, hx + i * (hw + 8), 206, hw, hh)
-    mx, mw, mh = 12, 195, 122
+        draw_hero(dr, hero, hx + i * (hw + 8), 196, hw, hh)
+    mx, mw, mh = 12, 195, 132
     for r in range(2):
         for c in range(5):
             med = MEDIUMS[r * 5 + c]
-            draw_medium(dr, med, mx + c * (mw + 6), 436 + r * (mh + 6), mw, mh)
+            draw_medium(dr, med, mx + c * (mw + 6), 422 + r * (mh + 6), mw, mh)
     # map card + ALSO panel
-    my = 692
-    dr.rectangle([12, my, 12 + 400, my + 192], fill=CREAM_CARD, outline=NAVY, width=2)
+    my = 694
+    dr.rectangle([12, my, 12 + 400, my + 190], fill=CREAM_CARD, outline=NAVY, width=2)
     hf = sans(12)
     dr.text((22, my + 6), "WHERE IT HAPPENED", font=hf, fill=NAVY, stroke_width=1, stroke_fill=NAVY)
     cf = sans(11)
     cap = "Pins = story nos. 1–13"
     dr.text((12 + 400 - 10 - dr.textlength(cap, font=cf), my + 7), cap, font=cf, fill=MUTED)
-    draw_map(dr, 12 + 6, my + 26, 388, 160)
-    section_also(dr, 420, my, 592, 192)
+    draw_map(dr, 12 + 6, my + 26, 388, 158)
+    section_also(dr, 420, my, 592, 190)
     section_datecheck(dr)
     section_footer(dr)
     return img
