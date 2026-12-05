@@ -3,15 +3,17 @@
 Entry for the MakeFun competition `news-image-20261204`: sum up
 Friday 4 December 2026's world news in a single 1024x1024 image.
 
-37 stories ranked hottest-first: Bitcoin crashes below $50,000
-(closes ~$45,500, -13.9%), the US sheds 6,000 jobs in November, and
-Wall Street sells off (Nasdaq -2.37%). Four hero cards with drawn
-scenes (Bitcoin, Kyiv mourning, Kim's dawn train, Hormuz CLAIM), ten
-medium cards with story-specific visuals, a UTC day strip, a world map
-with 14 story pins, Dec 4 market closes, an ALSO index of the remaining
-23 stories, and a DATE CHECK box listing the near-miss items that are
-NOT Dec 4 (Trump pardons, Europa Clipper flyby, Kyiv mall strike, Nepal
-toll, Buffett, Epstein vote — all Dec 2-3).
+v7 "4 heroes only": the page takes ONLY cards 1–4 — Bitcoin crashes
+below $50,000 (closes $45,500, -13.9%), Kyiv holds a day of mourning
+(13 killed), Kim rides home by dawn train (first China state visit in
+44 years), and Iran's Hormuz tanker-mine claim (3 tankers, CLAIM, not
+verified) — each as a large 2x2 hero card with a drawn animation-style
+scene, a big number, a large colored serif headline (~40px) and the full
+deck in large type (~20px), so every word reads at 300px. A slim masthead
+("4 STORIES · ONE DAY ONLY"), a 4-number strip, and a one-line DATE CHECK
+footer (Bitcoin trigger + first leg were 2–3 Dec; Trump pardons, Europa
+Clipper, Kyiv mall, Buffett, Epstein vote — all Dec 2–3) complete the page.
+Deliberate breadth-for-legibility trade: 4 stories, maximum readability.
 
 ## Build
 
@@ -26,10 +28,11 @@ python3 render.py   # writes entry.png (1024x1024, <1 MiB)
 
 All figures come from `news-image-20261204-research-20261205.md`
 (the research file is kept out of this repo); every number on the
-page is checked by the sweep in `render.py` against that file, and
-repeated numbers are reconciled once (BTC $45,500 UTC-day close only,
-gold Feb contract $3,783.30 only, Brent change vs $92.94 only,
-jobs September final +3,000 only).
+page is checked against that file and the Phase 0 verification, and
+repeated numbers are reconciled once (BTC $45,500 UTC-day close only;
+Hormuz is a CLAIM, never stated as fact; Bitcoin's trigger + first
+leg were Wed–Thu 2–3 Dec, Friday's break below $50,000 and the
+$45,500 close are the Friday facts).
 
 ## License
 
