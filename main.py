@@ -1,24 +1,21 @@
 #!/usr/bin/env python3
-"""Entrypoint (kit-starter pattern): copy entry.png to the output directory.
+"""Entry point for the news-image Dec 4 v9 submission.
 
-Runs in a fresh container with a read-only repo and a writable output dir.
-The output dir comes from MAKEFUN_OUTPUT_DIR (default /output).
-Standard library only.
+The page is rendered offline by render.py (PIL) and committed as entry.png.
+This program only copies that file to the output path the kit asks for,
+using the standard library and nothing else.
 """
-import os
 import shutil
+import sys
+from pathlib import Path
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-
-
-def main():
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    src = os.path.join(HERE, "entry.png")
-    dst = os.path.join(out_dir, "entry.png")
+def main(argv):
+    here = Path(__file__).resolve().parent
+    src = here / "entry.png"
+    dst = Path(argv[1]) if len(argv) > 1 else Path("output.png")
     shutil.copyfile(src, dst)
-    print("copied %s -> %s (%d bytes)" % (src, dst, os.path.getsize(dst)))
-
+    print(f"copied {src} -> {dst}")
+    return 0
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main(sys.argv))

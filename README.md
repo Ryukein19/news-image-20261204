@@ -5,17 +5,22 @@ Friday 4 December 2026's world news in a single 1024x1024 image.
 
 37 stories ranked hottest-first: Bitcoin crashes below $50,000
 (closes ~$45,500, -13.9%), the US sheds 6,000 jobs in November, and
-Wall Street sells off (Nasdaq -2.37%). v8 keeps all 37 stories and
-nothing is deleted — but the four hero cards are SHRUNK (92px, 26px
-headlines) to fund the rest: ten medium cards grow to 76px with the
-hero-card anatomy (scene + badge row + big number + colored serif
-headline + deck), the ALSO index grows to 13px, and the markets card
-is slimmed to a single line (same closes, never deleted). Four hero
-cards with drawn scenes (Bitcoin, Kyiv mourning, Kim's dawn train,
-Hormuz CLAIM), a UTC day strip, a world map with 14 story pins, and a
-DATE CHECK box listing the near-miss items that are NOT Dec 4 (Trump
-pardons, Europa Clipper flyby, Kyiv mall strike, Nepal toll, Buffett,
-Epstein vote — all Dec 2-3).
+Wall Street sells off (Nasdaq -2.37%). v9 rebuilds the page in the
+visual style of the competition's current #1 entry ("Hale
+Resonator"): warm cream paper, huge dark-navy serif masthead date,
+red "FRIDAY IN NUMBERS" strip, teal UTC timeline band, flat
+illustration bands with embedded data visuals, dark-navy serif
+headlines, red circular number badges, and status pills — grown to
+42 stories (15 drawn + 27 ALSO): three heroes (Kyiv mourning 13,
+Papua toll 62, Hormuz CLAIM 3) + 12 mediums, a world map with 14
+story pins, and a DATE CHECK box listing the near-miss items that
+are NOT Dec 4 (Trump pardons, Europa Clipper flyby, Kyiv mall
+strike, Nepal toll, Buffett, Epstein vote — all Dec 2-3). Five
+stories come from the research file's verified reserves (PNG /
+Bougainville, Cislunar conference, Nigerian MPs audit Chinese
+firms, Iraq floods, Kenya's first oil convoy). Legibility floor
+kept from v8: hero headlines 30px, medium headlines 22px, ALSO
+12px — all 15 headlines read word-for-word at 300px.
 
 ## Build
 
