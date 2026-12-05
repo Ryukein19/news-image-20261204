@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""News-image 20261204 v6 'colorful headlines' — renders entry.png (1024x1024).
+"""News-image 20261204 v8 'all cards, even legibility' — renders entry.png (1024x1024).
 
-Iteration on v5 (commit 9c9b721): same 37 stories, same layout, same
-legibility-first type — but every hero/medium headline now carries its own
-dark saturated color (dark-on-cream only, ~6:1+ contrast), and hero 3's bare
-big number "44" is now "44 yrs". Data from
-news-image-20261204-research-20261205.md + news-image-20261204-phase0-20261205.md.
-Deterministic: no clock, no random.
+Iteration on v6 (commit dfb5bc3): all 37 stories kept, nothing deleted — but
+the heroes 1-4 are SHRUNK (92px cards, 26px headlines) to fund the rest:
+mediums grow to 76px cards with the v7 hero-card anatomy (scene + badge row
++ big number + colored serif headline + deck), ALSO grows to 13px, and the
+markets card is slimmed to a single line (same figures, never deleted).
+Hero scenes are the v7 resolution-independent versions (circles stay circles
+at any panel size; the Bitcoin mark is hand-drawn — Playfair has no U+20BF).
+Data from news-image-20261204-research-20261205.md +
+news-image-20261204-phase0-20261205.md. Deterministic: no clock, no random.
 """
 import os
 from PIL import Image, ImageDraw, ImageFont
@@ -150,61 +153,97 @@ def outline_text(draw, xy, s, fnt, fill, stroke=(255, 255, 255), sw=3):
     draw.text(xy, s, font=fnt, fill=fill, stroke_width=sw, stroke_fill=stroke)
 
 
-# --- hero scenes (116x124 panels, animation-style) ---
+# --- hero scenes (resolution-independent, native design 116x124) ---
+# Each scene scales its native 116x124 design into any (w_, h_) panel:
+# u/v are the horizontal/vertical scale factors, s = min(u, v) scales radii,
+# line widths and font sizes so circles stay circles.
 def scene_btc(d, x, y, w_, h_):
+    u, v = w_ / 116.0, h_ / 124.0
+    s = min(u, v)
+    X = lambda a: x + a * u
+    Y = lambda b: y + b * v
+    LW = lambda a: max(2, int(round(a * s)))
     d.rectangle([x, y, x + w_, y + h_], fill=(16, 28, 58))
     for bx, bh, col in [(14, 52, (46, 78, 128)), (34, 38, (64, 104, 160)),
                         (54, 62, (46, 78, 128)), (74, 30, (64, 104, 160))]:
-        bar(d, x + bx, y + h_ - 18 - bh, 14, bh, col, outline=(16, 28, 58), width=2)
-    disc(d, x + w_ // 2, y + 52, 30, GOLD, outline=(255, 255, 255), width=3)
-    d.text((x + w_ // 2, y + 52), "₿", font=font(34, serif=True), fill=NAVY, anchor="mm")
-    pts = [(x + 10, y + 30), (x + 38, y + 46), (x + 58, y + 38), (x + 96, y + 66),
-           (x + 104, y + 58), (x + 112, y + 68)]
-    d.line(pts, fill=RED, width=5, joint="curve")
-    poly(d, [(x + 96, y + 66), (x + 112, y + 68), (x + 104, y + 82)], RED, outline=RED, width=1)
+        bar(d, X(bx), Y(124 - 18 - bh), 14 * u, bh * v, col,
+            outline=(16, 28, 58), width=LW(2))
+    disc(d, X(58), Y(52), 30 * s, GOLD, outline=(255, 255, 255), width=LW(3))
+    # Playfair has no U+20BF glyph (renders a tofu box) — draw the Bitcoin
+    # mark by hand: a serif B with two vertical strokes through it.
+    bsize = max(8, int(34 * s))
+    d.text((X(58), Y(52)), "B", font=font(bsize, serif=True), fill=NAVY, anchor="mm")
+    bw = d.textlength("B", font=font(bsize, serif=True))
+    sw = max(2, int(round(4 * s)))
+    for dx in (-bw * 0.18, bw * 0.18):
+        d.line([(X(58) + dx, Y(52) - bsize * 0.55),
+                (X(58) + dx, Y(52) + bsize * 0.55)], fill=NAVY, width=sw)
+    pts = [(X(a), Y(b)) for a, b in [(10, 30), (38, 46), (58, 38),
+                                     (96, 66), (104, 58), (112, 68)]]
+    d.line(pts, fill=RED, width=LW(5), joint="curve")
+    poly(d, [(X(96), Y(66)), (X(112), Y(68)), (X(104), Y(82))], RED,
+         outline=RED, width=1)
 
 
 def scene_kyiv(d, x, y, w_, h_):
+    u, v = w_ / 116.0, h_ / 124.0
+    s = min(u, v)
+    X = lambda a: x + a * u
+    Y = lambda b: y + b * v
+    LW = lambda a: max(2, int(round(a * s)))
     d.rectangle([x, y, x + w_, y + h_], fill=(38, 44, 92))
-    disc(d, x + 88, y + 26, 12, (255, 214, 130), outline=(255, 214, 130), width=1)
-    d.rectangle([x, y + h_ - 34, x + w_, y + h_], fill=(24, 30, 64))
-    for cx in (x + 26, x + 58, x + 90):
-        bar(d, cx - 4, y + h_ - 62, 8, 30, (240, 235, 220), outline=INK, width=2)
-        flame(d, cx, y + h_ - 62, 16)
-    d.rectangle([x + 8, y + 8, x + 52, y + 22], fill=(31, 78, 156), outline=INK, width=2)
-    d.rectangle([x + 8, y + 22, x + 52, y + 36], fill=(255, 213, 0), outline=INK, width=2)
-    d.line([(x + 52, y + 8), (x + 52, y + h_ - 34)], fill=INK, width=3)
+    disc(d, X(88), Y(26), 12 * s, (255, 214, 130), outline=(255, 214, 130), width=1)
+    d.rectangle([x, Y(124 - 34), x + w_, y + h_], fill=(24, 30, 64))
+    for cx in (26, 58, 90):
+        bar(d, X(cx - 4), Y(124 - 62), 8 * u, 30 * v, (240, 235, 220),
+            outline=INK, width=LW(2))
+        flame(d, X(cx), Y(124 - 62), 16 * s)
+    d.rectangle([X(8), Y(8), X(52), Y(22)], fill=(31, 78, 156), outline=INK, width=LW(2))
+    d.rectangle([X(8), Y(22), X(52), Y(36)], fill=(255, 213, 0), outline=INK, width=LW(2))
+    d.line([(X(52), Y(8)), (X(52), Y(124 - 34))], fill=INK, width=LW(3))
 
 
 def scene_kim(d, x, y, w_, h_):
+    u, v = w_ / 116.0, h_ / 124.0
+    s = min(u, v)
+    X = lambda a: x + a * u
+    Y = lambda b: y + b * v
+    LW = lambda a: max(2, int(round(a * s)))
     d.rectangle([x, y, x + w_, y + h_], fill=(248, 196, 120))
-    disc(d, x + 84, y + 28, 16, (255, 120, 60), outline=(255, 120, 60), width=1)
-    d.rectangle([x, y + h_ - 26, x + w_, y + h_], fill=(120, 90, 70))
-    for lx in (x + 12, x + 34, x + 56):
-        d.line([(lx, y + 44), (lx + 26, y + 44)], fill=(255, 255, 255), width=3)
-    bar(d, x + 12, y + 52, 92, 34, (30, 60, 110), outline=INK, width=3)
-    for wx in (x + 22, x + 44, x + 66, x + 86):
-        d.rectangle([wx, y + 60, wx + 12, y + 72], fill=(180, 220, 245), outline=INK, width=2)
-    disc(d, x + 28, y + 92, 6, INK, outline=INK, width=1)
-    disc(d, x + 88, y + 92, 6, INK, outline=INK, width=1)
-    d.line([(x + 8, y + 98), (x + w_ - 8, y + 98)], fill=INK, width=3)
+    disc(d, X(84), Y(28), 16 * s, (255, 120, 60), outline=(255, 120, 60), width=1)
+    d.rectangle([x, Y(124 - 26), x + w_, y + h_], fill=(120, 90, 70))
+    for lx in (12, 34, 56):
+        d.line([(X(lx), Y(44)), (X(lx + 26), Y(44))], fill=(255, 255, 255), width=LW(3))
+    bar(d, X(12), Y(52), 92 * u, 34 * v, (30, 60, 110), outline=INK, width=LW(3))
+    for wx in (22, 44, 66, 86):
+        d.rectangle([X(wx), Y(60), X(wx + 12), Y(72)], fill=(180, 220, 245),
+                    outline=INK, width=LW(2))
+    disc(d, X(28), Y(92), 6 * s, INK, outline=INK, width=1)
+    disc(d, X(88), Y(92), 6 * s, INK, outline=INK, width=1)
+    d.line([(X(8), Y(98)), (X(108), Y(98))], fill=INK, width=LW(3))
 
 
 def scene_hormuz(d, x, y, w_, h_):
+    u, v = w_ / 116.0, h_ / 124.0
+    s = min(u, v)
+    X = lambda a: x + a * u
+    Y = lambda b: y + b * v
+    LW = lambda a: max(2, int(round(a * s)))
     d.rectangle([x, y, x + w_, y + h_], fill=(14, 90, 130))
-    for wy in (y + h_ - 30, y + h_ - 18):
-        d.line([(x, wy), (x + w_, wy)], fill=(120, 190, 220), width=3)
-    bar(d, x + 12, y + 58, 88, 26, (40, 40, 48), outline=INK, width=3)
-    bar(d, x + 20, y + 44, 22, 14, (200, 60, 40), outline=INK, width=2)
-    bar(d, x + 48, y + 40, 18, 18, (220, 220, 210), outline=INK, width=2)
-    bar(d, x + 72, y + 48, 20, 10, (217, 164, 65), outline=INK, width=2)
-    disc(d, x + 92, y + 30, 9, (60, 60, 70), outline=INK, width=2)
+    for wy in (124 - 30, 124 - 18):
+        d.line([(x, Y(wy)), (x + w_, Y(wy))], fill=(120, 190, 220), width=LW(3))
+    bar(d, X(12), Y(58), 88 * u, 26 * v, (40, 40, 48), outline=INK, width=LW(3))
+    bar(d, X(20), Y(44), 22 * u, 14 * v, (200, 60, 40), outline=INK, width=LW(2))
+    bar(d, X(48), Y(40), 18 * u, 18 * v, (220, 220, 210), outline=INK, width=LW(2))
+    bar(d, X(72), Y(48), 20 * u, 10 * v, (217, 164, 65), outline=INK, width=LW(2))
+    disc(d, X(92), Y(30), 9 * s, (60, 60, 70), outline=INK, width=LW(2))
+    import math
     for ang in range(0, 360, 45):
-        import math
         a = math.radians(ang)
-        d.line([(x + 92 + 9 * math.cos(a), y + 30 + 9 * math.sin(a)),
-                (x + 92 + 15 * math.cos(a), y + 30 + 15 * math.sin(a))], fill=INK, width=2)
-    flame(d, x + 30, y + 44, 18)
+        d.line([(X(92) + 9 * s * math.cos(a), Y(30) + 9 * s * math.sin(a)),
+                (X(92) + 15 * s * math.cos(a), Y(30) + 15 * s * math.sin(a))],
+               fill=INK, width=LW(2))
+    flame(d, X(30), Y(44), 18 * s)
 
 
 HERO_SCENES = {"btc": scene_btc, "kyiv": scene_kyiv, "kim": scene_kim, "hormuz": scene_hormuz}
@@ -294,6 +333,16 @@ MEDIUM_ICONS = {"jobs": icon_jobs, "selloff": icon_selloff, "rbi": icon_rbi,
                 "sarov": icon_sarov, "duterte": icon_duterte, "yoon": icon_yoon,
                 "chorus": icon_chorus, "forum": icon_forum, "tsmc": icon_tsmc,
                 "gaza": icon_gaza}
+
+
+def scaled_icon(img, fn, x, y, w_, h_):
+    """Render a 46x54 medium icon into a w_ x h_ panel. NEAREST resize keeps
+    the flat cel fills and thick outlines crisp (46/54 = 0.852 aspect, so a
+    65x76 panel is near distortion-free)."""
+    tmp = Image.new("RGB", (46, 54))
+    td = ImageDraw.Draw(tmp)
+    fn(td, 0, 0, 46, 54)
+    img.paste(tmp.resize((w_, h_), Image.NEAREST), (x, y))
 
 
 # --- dotted world map (rough continent polygons, lon/lat) ---
@@ -431,7 +480,7 @@ ALSO = [
     (19, "DoorDash AI-assisted breach", "The Register"),
     (20, "Brent $91.63 as oversupply wins", "EnergyNow"),
     (21, "Gold $3,783.30, up 0.33%", "COMEX"),
-    (22, "Russia lost record 68,104 troops in Nov", "Al Jazeera"),
+    (22, "Record 68,104 Russian troops lost", "Al Jazeera"),
     (23, "Chess Game 9 drawn, 5.5–3.5", "Chess.com"),
     (24, "Tunisia boat sinks: 23 dead, ≥14 rescued", "AFP"),
     (25, "Papua unrest toll 62, 39 in Wamena", "AP"),
@@ -442,7 +491,7 @@ ALSO = [
     (30, "Cuba shipwreck sparks ‘treasure’ hunt", "Reuters"),
     (31, "OpenAI revenue stalled near $50B", "WSJ"),
     (32, "Nvidia may delay 10-Q filing", "Semafor"),
-    (33, "Shipping carbon talks fail, pushed to 2029", "Reuters"),
+    (33, "Shipping carbon talks fail, to 2029", "Reuters"),
     (34, "Hasan execution set for Saturday", "Reuters"),
     (35, "Israel strikes six suspects in Syria", "Reuters"),
     (36, "Russia expands sites near Finland", "Reuters"),
@@ -505,133 +554,147 @@ PINS = [
 
 # --- card drawing ---
 def draw_hero(d, x, y, w_, h_, item):
+    """Shrunk hero (v8): left scene panel, badge row, 26px colored headline,
+    14px deck. ~92px tall — the heroes fund the rest of the page now. The
+    top-band anatomy cannot fit 26px + 14px type in 92px, so the scene stays
+    a left panel (v6-proven); every anatomy element is still here: scene,
+    badge row, big number, colored headline, deck."""
     num, scene, place, tag, head, deck, big, hcol = item
     rrect(d, [x, y, x + w_, y + h_], 8, fill=CARD, outline=LINE, width=1)
     HERO_SCENES[scene](d, x, y, 116, h_)
     d.line([(x + 116, y + 6), (x + 116, y + h_ - 6)], fill=LINE, width=1)
-    tx = x + 128
-    tw = w_ - 128 - 12
-    # top line: number badge + place + tag pill (badges off the artwork)
-    disc(d, tx + 11, y + 17, 11, NAVY, outline=NAVY, width=1)
-    d.text((tx + 11, y + 17), str(num), font=font(11), fill=(255, 255, 255), anchor="mm")
-    text_w(d, (tx + 28, y + 9), place, font(11), GREY)
-    # big number lives on the top line, left of the tag pill, so the headline
-    # below gets the full text width and can never collide or truncate
-    tag_w = int(d.textlength(tag, font=font(10))) + 14
-    big_w = d.textlength(big, font=font(17, serif=True))
-    text_w(d, (x + w_ - 12 - tag_w - 8 - big_w, y + 10), big, font(17, serif=True), NAVY)
-    pill(d, x + w_ - 12 - tag_w, y + 8, tag, font(10), TAG_FILL[tag], (255, 255, 255))
-    # headline (one line at 21px, full text width) — v6: per-story dark color
-    hl = wrap_max(d, head, font(21, serif=True), tw, 1)
-    text_w(d, (tx, y + 32), hl[0], font(21, serif=True), hcol)
-    # deck, two short lines at 13px
-    lines = wrap_max(d, deck, font(13), tw, 2)
-    yy = y + 62
+    tx = x + 124
+    tw = w_ - 124 - 10
+    # top line: number badge + place + big number + tag pill
+    disc(d, tx + 9, y + 11, 9, NAVY, outline=NAVY, width=1)
+    d.text((tx + 9, y + 11), str(num), font=font(10), fill=(255, 255, 255), anchor="mm")
+    text_w(d, (tx + 22, y + 4), place, font(10), GREY)
+    tag_w = int(d.textlength(tag, font=font(9))) + 14
+    big_w = d.textlength(big, font=font(16, serif=True))
+    text_w(d, (x + w_ - 10 - tag_w - 6 - big_w, y + 3), big, font(16, serif=True), NAVY)
+    pill(d, x + w_ - 10 - tag_w, y + 3, tag, font(9), TAG_FILL[tag], (255, 255, 255))
+    # headline 26px, one line (measured: fits 366px); deck 14px, two lines
+    hl = wrap_max(d, head, font(26, serif=True), tw, 1)
+    text_w(d, (tx, y + 25), hl[0], font(26, serif=True), hcol)
+    lines = wrap_max(d, deck, font(14), tw, 2)
+    yy = y + 57
     for ln in lines:
-        text_w(d, (tx, yy), ln, font(13), INK)
-        yy += 16
-    # source line
-    text_w(d, (tx, y + h_ - 18), "4 DEC 2026 · ONE DAY ONLY", font(9), GREY)
+        text_w(d, (tx, yy), ln, font(14), INK)
+        yy += 17
 
 
-def draw_medium(d, x, y, w_, h_, item):
+def draw_medium(img, d, x, y, w_, h_, item):
+    """Grown medium (v8): scaled icon panel, badge row, 24px colored headline,
+    14px deck. ~76px tall — funded by the shrunk heroes. Same anatomy as the
+    heroes: scene, badge row, big number, colored headline, deck."""
     num, icon, place, tag, head, deck, big, hcol = item
     rrect(d, [x, y, x + w_, y + h_], 6, fill=CARD, outline=LINE, width=1)
-    MEDIUM_ICONS[icon](d, x + 4, y + 4, 46, h_ - 8)
-    tx = x + 56
-    tw = w_ - 56 - 8
-    disc(d, tx + 8, y + 9, 8, NAVY, outline=NAVY, width=1)
-    d.text((tx + 8, y + 9), str(num), font=font(9), fill=(255, 255, 255), anchor="mm")
-    text_w(d, (tx + 20, y + 3), place, font(10), GREY)
-    pw = int(d.textlength(tag, font=font(9))) + 14
-    pill(d, x + w_ - 8 - pw, y + 3, tag, font(9), TAG_FILL[tag], (255, 255, 255))
-    hl = wrap_max(d, head, font(15, serif=True), tw, 1)
-    text_w(d, (tx, y + 18), hl[0], font(15, serif=True), hcol)
-    bw = d.textlength(big, font=font(13, serif=True))
-    dl = wrap_max(d, deck, font(12), tw - bw - 8, 1)
-    text_w(d, (tx, y + 36), dl[0], font(12), GREY)
-    text_w(d, (x + w_ - 8 - bw, y + 36), big, font(13, serif=True), NAVY)
+    scaled_icon(img, MEDIUM_ICONS[icon], x, y, 65, h_)
+    d.line([(x + 65, y + 6), (x + 65, y + h_ - 6)], fill=LINE, width=1)
+    tx = x + 73
+    tw = w_ - 73 - 10
+    # badge row: number badge + place + big number + tag pill
+    disc(d, tx + 8, y + 10, 8, NAVY, outline=NAVY, width=1)
+    d.text((tx + 8, y + 10), str(num), font=font(9), fill=(255, 255, 255), anchor="mm")
+    text_w(d, (tx + 20, y + 4), place, font(10), GREY)
+    tag_w = int(d.textlength(tag, font=font(9))) + 14
+    big_w = d.textlength(big, font=font(15, serif=True))
+    text_w(d, (x + w_ - 8 - tag_w - 6 - big_w, y + 3), big, font(15, serif=True), NAVY)
+    pill(d, x + w_ - 8 - tag_w, y + 3, tag, font(9), TAG_FILL[tag], (255, 255, 255))
+    # headline 24px, one line (measured: fits 408px); deck 14px, one line
+    hl = wrap_max(d, head, font(24, serif=True), tw, 1)
+    text_w(d, (tx, y + 24), hl[0], font(24, serif=True), hcol)
+    dl = wrap_max(d, deck, font(14), tw, 1)
+    text_w(d, (tx, y + 52), dl[0], font(14), INK)
 
 
 # --- page assembly ---
+# Vertical budget (1024 total): masthead 50 + strip 42 + heroes 2x92 +
+# markets line 24 + mediums 5x76 + ALSO/map 203 + UTC 28 + DATE CHECK 42 +
+# 7 gaps x 5 = 1015. Heroes fund the rest; nothing is deleted.
 def main():
     img = Image.new("RGB", (W, H), CREAM)
     d = ImageDraw.Draw(img)
 
-    # header (navy band)
-    d.rectangle([0, 0, W, 72], fill=NAVY)
-    text_w(d, (16, 8), "FRIDAY, 4 DECEMBER 2026", font(36, serif=True), (255, 255, 255))
-    text_w(d, (16, 50), "37 STORIES · 9 REGIONS · 11 FIELDS — EVERY ITEM DATED 4 DECEMBER",
-           font(12), (200, 210, 230))
-    pw = int(d.textlength("ONE DAY ONLY", font=font(13))) + 14
-    pill(d, W - 16 - pw, 20, "ONE DAY ONLY", font(13), GOLD, NAVY)
+    # masthead (navy band, 50px). Measured: 27px title ink spans y+10..y+34
+    # (the "y" descender), 10px subtitle ink y+2..y+11 — so the subtitle
+    # sits at y=39 for a 4px gap, never touching the title.
+    d.rectangle([0, 0, W, 50], fill=NAVY)
+    text_w(d, (16, 3), "FRIDAY, 4 DECEMBER 2026", font(27, serif=True), (255, 255, 255))
+    text_w(d, (16, 39), "37 STORIES · 9 REGIONS · 11 FIELDS — EVERY ITEM DATED 4 DECEMBER",
+           font(10), (200, 210, 230))
+    pw = int(d.textlength("ONE DAY ONLY", font=font(12))) + 14
+    pill(d, W - 16 - pw, 13, "ONE DAY ONLY", font(12), GOLD, NAVY)
 
-    # numbers strip: six different stories
-    rrect(d, [8, 78, 1016, 132], 6, fill=CARD, outline=LINE, width=1)
+    # numbers strip: six different stories (42px). Measured: Playfair
+    # figures sit LOW in their em (ink top offset 5-11, bottom 23-26 even
+    # at 20px), so a top-anchored figure overlaps its label — the figures
+    # are centred by INK (anchor "mm") instead, labels below with a gap.
+    rrect(d, [8, 57, 1016, 99], 6, fill=CARD, outline=LINE, width=1)
     cell_w = 1008 / 6
     for i, (num, label, story) in enumerate(STRIP):
         cx = 8 + cell_w * i + cell_w / 2
         if i:
-            vline(d, 8 + cell_w * i, 86, 124)
-        text_w_center(d, cx, 82, num, font(25, serif=True), NAVY)
-        text_w_center(d, cx, 112, "%s (%d)" % (label, story), font(10), GREY)
+            vline(d, 8 + cell_w * i, 63, 93)
+        d.text((cx, 70), num, font=font(20, serif=True), fill=NAVY, anchor="mm")
+        text_w_center(d, cx, 81, "%s (%d)" % (label, story), font(9), GREY)
 
-    # heroes 2x2
+    # heroes 2x2, shrunk to 92px
     for i, item in enumerate(HEROES):
         hx = 8 + (i % 2) * 508
-        hy = 138 + (i // 2) * 130
-        draw_hero(d, hx, hy, 500, 122, item)
+        hy = 104 + (i // 2) * 98
+        draw_hero(d, hx, hy, 500, 92, item)
 
-    # markets band
-    d.rectangle([8, 396, 1016, 446], fill=NAVY)
-    text_w(d, (20, 408), "MARKETS — 4 DEC CLOSES", font(11), GOLD)
-    text_w(d, (20, 426), "UTC-DAY CLOSE", font(9), (170, 180, 200))
-    for i, (name, fig, chg, t) in enumerate(MARKETS):
-        mx = 240 + i * 260
-        text_w(d, (mx, 404), "%s · %s" % (name, t), font(10), (200, 210, 230))
-        text_w(d, (mx, 418), fig, font(21, serif=True), (255, 255, 255))
-        cw = d.textlength(fig, font=font(21, serif=True))
-        col = (120, 220, 140) if chg.startswith("+") else (255, 120, 100)
-        text_w(d, (mx + cw + 8, 424), chg, font(13), col)
+    # markets, slimmed to a single centered line (same figures, never deleted)
+    d.rectangle([8, 299, 1016, 323], fill=NAVY)
+    mparts = ["MARKETS — 4 DEC CLOSES"]
+    for name, fig, chg, t in MARKETS:
+        mparts.append("%s %s %s %s" % (name, t, fig, chg))
+    mline = " · ".join(mparts)
+    mlabel = "MARKETS — 4 DEC CLOSES · "
+    mx = (W - d.textlength(mline, font=font(13))) // 2
+    text_w(d, (mx, 305), mlabel, font(13), GOLD)
+    text_w(d, (mx + d.textlength(mlabel, font=font(13)), 305),
+           mline[len(mlabel):], font(13), (255, 255, 255))
 
-    # mediums 2 cols x 5 rows
+    # mediums 2 cols x 5 rows, grown to 76px
     for i, item in enumerate(MEDIUMS):
         mx = 8 + (i % 2) * 508
-        my = 452 + (i // 2) * 56
-        draw_medium(d, mx, my, 500, 54, item)
+        my = 328 + (i // 2) * 82
+        draw_medium(img, d, mx, my, 500, 76, item)
 
-    # ALSO panel (left) + map (right)
-    text_w(d, (8, 738), "ALSO ON FRIDAY — 23 MORE STORIES", font(13), NAVY)
-    text_w(d, (680, 738), "WHERE IT HAPPENED — 14 PINNED", font(11), NAVY)
-    col_w = 328
+    # ALSO panel (left, 13px, 15px leading) + map (right, 284px)
+    text_w(d, (8, 737), "ALSO ON FRIDAY — 23 MORE STORIES", font(13), NAVY)
+    text_w(d, (724, 737), "WHERE IT HAPPENED — 14 PINNED", font(11), NAVY)
+    col_w = 356
     for j, (num, head, outlet) in enumerate(ALSO):
-        cx = 8 + (j // 12) * 336
-        cy = 760 + (j % 12) * 14
+        cx = 8 + (j // 12) * 356
+        cy = 757 + (j % 12) * 15
         line = "%d · %s — %s" % (num, head, outlet)
-        w_ = d.textlength(line, font=font(12))
-        if w_ > col_w:
+        w_ = d.textlength(line, font=font(13))
+        if w_ > col_w - 12:
             print("WARN also line %d too wide: %.0fpx: %s" % (num, w_, line))
         disc(d, cx + 4, cy + 6, 2, NAVY, outline=NAVY, width=1)
-        text_w(d, (cx + 12, cy), line, font(12), INK)
-    draw_map(d, 680, 756, 336, 156, PINS)
-    text_w(d, (680, 916), "* = consensus time", font(9), GREY)
+        text_w(d, (cx + 12, cy), line, font(13), INK)
+    draw_map(d, 724, 753, 284, 156, PINS)
+    text_w(d, (724, 913), "* = consensus time", font(9), GREY)
 
-    # UTC day strip
-    rrect(d, [8, 936, 1016, 968], 6, fill=CARD, outline=LINE, width=1)
+    # UTC day strip (28px)
+    rrect(d, [8, 940, 1016, 968], 6, fill=CARD, outline=LINE, width=1)
     cell_w = 1008 / 8
     for i, (t, label) in enumerate(UTC):
         cx = 8 + cell_w * i + cell_w / 2
         if i:
-            vline(d, 8 + cell_w * i, 942, 962)
-        text_w_center(d, cx, 940, t, font(12), NAVY)
-        text_w_center(d, cx, 954, label, font(10), GREY)
+            vline(d, 8 + cell_w * i, 945, 963)
+        text_w_center(d, cx, 943, t, font(12), NAVY)
+        text_w_center(d, cx, 956, label, font(9), GREY)
 
-    # DATE CHECK (red box)
-    rrect(d, [8, 972, 1016, 1020], 6, fill=REDBG, outline=RED, width=1)
+    # DATE CHECK (red box, 42px)
+    rrect(d, [8, 973, 1016, 1015], 6, fill=REDBG, outline=RED, width=1)
     head, body = DATE_CHECK
     text_w(d, (16, 976), head, font(11), RED)
     lines = wrap_max(d, body, font(11), 984, 2)
-    yy = 990
+    yy = 989
     for ln in lines:
         text_w(d, (16, yy), ln, font(11), INK)
         yy += 13
