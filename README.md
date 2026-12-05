@@ -5,12 +5,13 @@ Friday 4 December 2026's world news in a single 1024x1024 image.
 
 37 stories ranked hottest-first: Bitcoin crashes below $50,000
 (closes ~$45,500, -13.9%), the US sheds 6,000 jobs in November, and
-Wall Street sells off (Nasdaq -2.37%). Three hero cards with drawn
-scenes, ten medium cards with story-specific visuals, a UTC day strip,
-a world map with story pins, Dec 4 market closes, an ALSO index of
-the remaining 24 stories, and a DATE CHECK box listing the near-miss
-items that are NOT Dec 4 (Trump pardons, Europa Clipper flyby, Kyiv
-mall strike, Nepal toll, Buffett, Epstein vote — all Dec 2-3).
+Wall Street sells off (Nasdaq -2.37%). Four hero cards with drawn
+scenes (Bitcoin, Kyiv mourning, Kim's dawn train, Hormuz CLAIM), ten
+medium cards with story-specific visuals, a UTC day strip, a world map
+with 14 story pins, Dec 4 market closes, an ALSO index of the remaining
+23 stories, and a DATE CHECK box listing the near-miss items that are
+NOT Dec 4 (Trump pardons, Europa Clipper flyby, Kyiv mall strike, Nepal
+toll, Buffett, Epstein vote — all Dec 2-3).
 
 ## Build
 

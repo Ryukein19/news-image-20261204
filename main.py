@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Copy entry.png from this repository to /output/entry.png.
+"""Entrypoint (kit-starter pattern): copy entry.png to the output directory.
 
-Pure standard library. The entry image is rendered by render.py;
-this program only copies the finished file to the output directory.
+Runs in a fresh container with a read-only repo and a writable output dir.
+The output dir comes from MAKEFUN_OUTPUT_DIR (default /output).
+Standard library only.
 """
 import os
 import shutil
@@ -11,12 +12,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def main():
-    src = os.path.join(HERE, "entry.png")
-    out_dir = "/output"
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
+    src = os.path.join(HERE, "entry.png")
     dst = os.path.join(out_dir, "entry.png")
     shutil.copyfile(src, dst)
-    print("copied %s -> %s" % (src, dst))
+    print("copied %s -> %s (%d bytes)" % (src, dst, os.path.getsize(dst)))
 
 
 if __name__ == "__main__":
