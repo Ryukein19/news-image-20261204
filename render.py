@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
-"""News-image 20261204 v1: Friday 4 December 2026, the world in one image.
+"""News-image 20261204 v2: Friday 4 December 2026, the world in one image.
 
+v2 applies the user's corrections to v1: ALSO index slimmed to heading +
+two tight lines (empty E. Asia / SE Asia rows dropped), map restyled as
+a proper framed card, Markets close combined into ONE single card, and
+all 13 drawn cards given longer explanations (heroes: 3 deck lines +
+2-line why; mediums: 3-line explains) using the freed vertical space.
 37 stories ranked hottest-first (research file
 news-image-20261204-research-20261205.md). Winner skeleton carried over
 from the Dec 3 build (v11: 97.4143%, rank 5,038/17,156): heroes with big
@@ -264,19 +269,22 @@ TAGCOLORS = {"C": CONF, "R": REPC, "L": CLAIMC}
 HEROES = [
     (1, "Bitcoin crashes below $50,000", "Crypto", "Global", "C",
      "Closes ~$45,500, down 13.9%.",
-     "Intraday low $41,679; lowest close since Feb 2024.",
-     "Crypto market under $2T.",
+     "Intraday low $41,679; lowest since Feb 2024.",
+     "$1.12B liquidated; Strategy loss tops $20B.",
+     "The whole crypto market is now under $2T.",
      "Finnhub \u00b7 CoinGlass", "\u221213.9%", "bitcoin"),
     (2, "US sheds 6,000 jobs in November", "Markets", "Washington \u00b7 US",
      "C",
      "Payrolls \u22126,000 vs +85,000 expected.",
      "Unemployment 4.0%, lowest since Jan 2025.",
-     "Claims 181,000, lowest since 1969.",
+     "Sept revised to 3,000; Oct to 144,000.",
+     "Claims 181,000, lowest since 1969; Fed meets Dec 9.",
      "BLS \u00b7 Reuters", "\u22126,000", "jobs"),
     (3, "Wall Street selloff deepens", "Markets", "New York \u00b7 US", "C",
      "Nasdaq \u22122.37%, S&P \u22121.47%.",
-     "Nvidia \u22127.81% to $138.81.",
-     "VIX 21.67, up 17.4%.",
+     "Nvidia \u22127.81% to $138.81; semis \u22126.40%.",
+     "Broadcom \u22127.82%, Oracle \u22129.44%.",
+     "VIX 21.67, up 17.4%; OpenAI revenue stalled near $50B.",
      "Reuters \u00b7 WSJ", "\u22122.37%", "selloff"),
 ]
 
@@ -305,19 +313,20 @@ MEDIUM = [
      "Space/Global", "C", "Silver $46.12", "bullquill"),
 ]
 
-# One-line explanations for the medium decks (no numbers here -- the
-# figures stay in the headline / key-number line).
+# Longer explanations for the medium decks (v2: up to 3 wrapped lines
+# each -- the freed ALSO space goes here). Verified figures only,
+# from the research file; no numbers beyond the headline / key line.
 EXPLAIN = {
-    4: "Fire at a munitions plant",
-    5: "VP calls the trial politicised",
-    6: "Drone case: term cut from 30",
-    7: "Two radar satellites go up",
-    8: "Bali forum beats its target",
-    9: "Phoenix campus phase 5",
-    10: "Second flood in a month",
-    11: "Names, emails, addresses taken",
-    12: "Second straight daily fall",
-    13: "Safe haven holds its gains",
+    4: "Five staff killed Thursday evening at a munitions plant; officials say not drone-related.",
+    5: "VP testifies on day 49, calls the trial politicised. Verdict could come before Dec 18.",
+    6: "Seoul High Court cuts the term in the Pyongyang drone case; prosecutors had asked to keep 30.",
+    7: "Falcon 9 lifts two Canadian radar satellites; booster B1090 lands at LZ-40.",
+    8: "Bali forum ends with a $194B pipeline and 30+ MoUs; energy $124B, smart cities $50B.",
+    9: "On top of $265B already planned; CEO C.C. Wei announces at the Phoenix groundbreaking.",
+    10: "Heavy rain floods Gaza a second time in a month; thousands displaced from shelters.",
+    11: "AI tools accessed names, emails and addresses. No passwords, cards or IDs taken.",
+    12: "Brent \u22121.41% as US output hits record highs; traders look past the Hormuz mine.",
+    13: "COMEX Feb contract gains $12.40; settlement ~$3,782.10. Day range $3,653.60\u2013$3,821.80.",
 }
 
 # Flag / marker per story: 1, 12, 13 are global (globe).
@@ -479,68 +488,78 @@ def _star(d, x, y, r, fill):
               fill=fill)
 
 
-def draw_market_art(d, i, cx0):
+def draw_market_art(d, i, cx0, y0):
     """A lively illustration in the right half of each Markets close
-    cell (x cx0+134..cx0+200, y 700..782). Numbers and text are
+    column (x cx0+134..cx0+204, y y0..y0+80). Numbers and text are
     untouched -- art stays right of x cx0+130, clear of the value
     (ends <= cx0+126) and the timestamp (ends <= cx0+127 at 10px)."""
-    d.rectangle([cx0 + 130, 698, cx0 + 204, 786], fill=MARKET_TINTS[i])
+    d.rectangle([cx0 + 130, y0, cx0 + 204, y0 + 80], fill=MARKET_TINTS[i])
     if i == 0:
         # Bitcoin: big gold coin + B, speed dashes, red down-arrow.
-        ccx, ccy, r = cx0 + 166, 733, 24
+        ccx, ccy, r = cx0 + 166, y0 + 35, 24
         d.ellipse([ccx - r, ccy - r, ccx + r, ccy + r], fill=GOLD)
         d.ellipse([ccx - 18, ccy - 18, ccx + 18, ccy + 18],
                   outline=(146, 108, 20), width=2)
         bf = sans(28, bold=True)
         d.text((ccx - tw("B", bf) // 2, ccy - 14), "B", font=bf, fill=NAVY)
-        for (ax0, ay0, ax1, ay1) in ((192, 705, 200, 709),
-                                     (191, 713, 199, 717),
-                                     (193, 721, 200, 724)):
-            d.line([(cx0 + ax0, ay0), (cx0 + ax1, ay1)], fill=GOLD, width=2)
-        d.line([(cx0 + 192, 756), (cx0 + 192, 766)], fill=RED, width=3)
-        d.polygon([(cx0 + 186, 766), (cx0 + 198, 766), (cx0 + 192, 776)],
-                  fill=RED)
+        for (ax0, ay0, ax1, ay1) in ((192, 7, 200, 11),
+                                     (191, 15, 199, 19),
+                                     (193, 23, 200, 26)):
+            d.line([(cx0 + ax0, y0 + ay0), (cx0 + ax1, y0 + ay1)],
+                   fill=GOLD, width=2)
+        d.line([(cx0 + 192, y0 + 58), (cx0 + 192, y0 + 68)], fill=RED,
+               width=3)
+        d.polygon([(cx0 + 186, y0 + 68), (cx0 + 198, y0 + 68),
+                   (cx0 + 192, y0 + 78)], fill=RED)
     elif i == 1:
         # Gold: pyramid stack of gold bars + sparkles.
         def bar(bx, top):
-            d.polygon([(bx - 17, top + 18), (bx - 13, top), (bx + 13, top),
-                       (bx + 17, top + 18)], fill=GOLD,
-                      outline=(146, 108, 20))
-        bar(cx0 + 150, 750)
-        bar(cx0 + 184, 750)
-        bar(cx0 + 167, 730)
-        _star(d, cx0 + 140, 714, 5, (250, 220, 120))
-        _star(d, cx0 + 195, 718, 4, (250, 220, 120))
-        d.line([(cx0 + 167, 704), (cx0 + 167, 712)], fill=GOLD, width=2)
-        d.line([(cx0 + 182, 716), (cx0 + 188, 710)], fill=GOLD, width=2)
+            d.polygon([(bx - 17, y0 + top + 18), (bx - 13, y0 + top),
+                       (bx + 13, y0 + top), (bx + 17, y0 + top + 18)],
+                      fill=GOLD, outline=(146, 108, 20))
+        bar(cx0 + 150, 52)
+        bar(cx0 + 184, 52)
+        bar(cx0 + 167, 32)
+        _star(d, cx0 + 140, y0 + 16, 5, (250, 220, 120))
+        _star(d, cx0 + 195, y0 + 20, 4, (250, 220, 120))
+        d.line([(cx0 + 167, y0 + 6), (cx0 + 167, y0 + 14)], fill=GOLD,
+               width=2)
+        d.line([(cx0 + 182, y0 + 18), (cx0 + 188, y0 + 12)], fill=GOLD,
+               width=2)
     else:
         # Brent: oil barrel + bands, falling drip, wave lines.
-        d.rectangle([cx0 + 146, 716, cx0 + 188, 768], fill=(38, 84, 78))
-        d.ellipse([cx0 + 146, 710, cx0 + 188, 722], fill=(24, 60, 56))
-        d.rectangle([cx0 + 146, 734, cx0 + 188, 738], fill=(120, 165, 158))
-        d.rectangle([cx0 + 146, 752, cx0 + 188, 756], fill=(120, 165, 158))
-        d.polygon([(cx0 + 163, 774), (cx0 + 171, 774), (cx0 + 167, 766)],
+        d.rectangle([cx0 + 146, y0 + 18, cx0 + 188, y0 + 70],
+                    fill=(38, 84, 78))
+        d.ellipse([cx0 + 146, y0 + 12, cx0 + 188, y0 + 24],
                   fill=(24, 60, 56))
-        d.ellipse([cx0 + 163, 772, cx0 + 171, 780], fill=(24, 60, 56))
-        d.line([(cx0 + 136, 778), (cx0 + 142, 773), (cx0 + 148, 778)],
-               fill=TEAL, width=2)
-        d.line([(cx0 + 186, 778), (cx0 + 192, 773), (cx0 + 198, 778)],
-               fill=TEAL, width=2)
+        d.rectangle([cx0 + 146, y0 + 36, cx0 + 188, y0 + 40],
+                    fill=(120, 165, 158))
+        d.rectangle([cx0 + 146, y0 + 54, cx0 + 188, y0 + 58],
+                    fill=(120, 165, 158))
+        d.polygon([(cx0 + 163, y0 + 74), (cx0 + 171, y0 + 74),
+                   (cx0 + 167, y0 + 68)], fill=(24, 60, 56))
+        d.ellipse([cx0 + 163, y0 + 72, cx0 + 171, y0 + 80],
+                  fill=(24, 60, 56))
+        d.line([(cx0 + 136, y0 + 78), (cx0 + 142, y0 + 73),
+                (cx0 + 148, y0 + 78)], fill=TEAL, width=2)
+        d.line([(cx0 + 186, y0 + 78), (cx0 + 192, y0 + 73),
+                (cx0 + 198, y0 + 78)], fill=TEAL, width=2)
 
 
 def draw_map_band(d):
-    """Flat continent silhouettes in ONE soft sage colour on the pale
-    sea tint -- no dot grid, no clutter. Pins = story nos. Markets
-    close moves here as three white cells (it frees the footer for the
-    slim regions/fields strip)."""
-    d.text((12, 676), "Where it happened", font=sans(11, bold=True),
+    """v2: the map is a proper CARD (white, navy top stripe, 2px navy
+    border, header line) like the other story cards, and Markets close
+    is ONE single card holding all three markets in three columns
+    divided by hairlines -- not three separate panels."""
+    # --- map card (left) ---
+    d.rectangle([8, 764, 360, 878], fill=CARD)
+    d.rectangle([8, 764, 360, 768], fill=NAVY)
+    d.text((16, 772), "Where it happened", font=sans(12, bold=True),
            fill=INK)
     cap = "Pins = story nos."
-    d.text((360 - tw(cap, sans(10)), 677), cap, font=sans(10),
+    d.text((352 - tw(cap, sans(10)), 773), cap, font=sans(10),
            fill=INKSOFT)
-    d.text((380, 676), "Markets \u00b7 4 Dec close", font=sans(11, bold=True),
-           fill=INK)
-    MX0, MX1, MY0, MY1 = 8, 360, 692, 788
+    MX0, MX1, MY0, MY1 = 16, 352, 792, 872
     MW, MH = MX1 - MX0, MY1 - MY0
 
     def px(lon, lat):
@@ -556,18 +575,24 @@ def draw_map_band(d):
         lab = str(no)
         f = sans(10, bold=True)
         d.text((cx - tw(lab, f) // 2, cy - 6), lab, font=f, fill=CREAMTX)
+    d.rectangle([8, 764, 360, 878], outline=NAVY, width=2)
+    # --- markets single card (right) ---
+    d.rectangle([380, 764, 1016, 878], fill=CARD)
+    d.rectangle([380, 764, 1016, 768], fill=NAVY)
+    d.text((392, 772), "Markets \u00b7 4 Dec close",
+           font=sans(12, bold=True), fill=INK)
     for i, (label, value, change, cc) in enumerate(MARKETS):
-        cx0 = 380 + i * 212
-        d.rectangle([cx0, 692, cx0 + 204, 786], fill=CARD)
-        d.rectangle([cx0, 692, cx0 + 204, 696], fill=NAVY)
-        draw_market_art(d, i, cx0)
-        d.text((cx0 + 12, 704), label, font=sans(11, bold=True),
+        cx0 = 388 + i * 212
+        if i:
+            d.line([(cx0 - 4, 792), (cx0 - 4, 870)], fill=HAIR, width=1)
+        draw_market_art(d, i, cx0, 792)
+        d.text((cx0 + 8, 800), label, font=sans(11, bold=True),
                fill=INKSOFT)
-        d.text((cx0 + 12, 720), value, font=sans(24, bold=True), fill=INK)
-        d.text((cx0 + 12, 754), change, font=sans(13, bold=True), fill=cc)
-        d.text((cx0 + 12, 770), MARKET_TIMES[i], font=sans(10),
+        d.text((cx0 + 8, 816), value, font=sans(24, bold=True), fill=INK)
+        d.text((cx0 + 8, 850), change, font=sans(13, bold=True), fill=cc)
+        d.text((cx0 + 8, 866), MARKET_TIMES[i], font=sans(10),
                fill=INKSOFT)
-        d.rectangle([cx0, 692, cx0 + 204, 786], outline=NAVY, width=2)
+    d.rectangle([380, 764, 1016, 878], outline=NAVY, width=2)
 
 
 # ------------------------------------------------------- hero scenes
@@ -651,8 +676,8 @@ SCENES = {"bitcoin": scene_bitcoin, "jobs": scene_jobs,
 
 
 def draw_heroes(d):
-    for i, (no, headline, field, region, tag, d1, d2, why, outlet, badge,
-            scene) in enumerate(HEROES):
+    for i, (no, headline, field, region, tag, d1, d2, d3, why, outlet,
+            badge, scene) in enumerate(HEROES):
         x0 = 8 + i * 340
         x1 = x0 + 328
         SCENES[scene](d, x0, 196, 328, 96)
@@ -681,22 +706,31 @@ def draw_heroes(d):
         lines = wrap_px(headline, hf, 316)[:2]
         for li, ln in enumerate(lines):
             d.text((x0 + 6, 312 + li * 24), ln, font=hf, fill=INK)
-        d.text((x0 + 6, 362), d1, font=sans(12), fill=INK)
-        d.text((x0 + 6, 374), d2, font=sans(12), fill=INK)
-        # WHY is exactly one line (trimmed in HEROES) so the outlet sits
-        # at 397 with its bottom at ~408, clear of the band edge at 412.
+        # v2: three deck lines (12px) -- the freed ALSO space goes
+        # here. Each deck line must fit 316px on one line.
+        df = sans(12)
+        for di, dl in enumerate((d1, d2, d3)):
+            assert tw(dl, df) <= 316, "hero deck too long: %r" % (dl,)
+            d.text((x0 + 6, 362 + di * 12), dl, font=df, fill=INK)
+        # WHY may wrap to two lines now; outlet sits at 422, border
+        # bottom at 436.
         why_lines = wrap_px("Why it matters: " + why, sans(11), 316)
-        assert len(why_lines) == 1, "hero why wrapped: %r" % (why_lines,)
+        assert len(why_lines) <= 2, "hero why too long: %r" % (why_lines,)
         pre = "Why it matters: "
-        d.text((x0 + 6, 386), pre, font=sans(11, bold=True), fill=RED)
-        d.text((x0 + 6 + tw(pre, sans(11, bold=True)), 386),
-               why_lines[0][len(pre):], font=sans(11), fill=INK)
-        d.text((x0 + 6, 397), outlet, font=sans(11), fill=INKSOFT)
+        for wi, wl in enumerate(why_lines):
+            if wi == 0:
+                d.text((x0 + 6, 398), pre, font=sans(11, bold=True),
+                       fill=RED)
+                d.text((x0 + 6 + tw(pre, sans(11, bold=True)), 398),
+                       wl[len(pre):], font=sans(11), fill=INK)
+            else:
+                d.text((x0 + 6, 410), wl, font=sans(11), fill=INK)
+        d.text((x0 + 6, 422), outlet, font=sans(11), fill=INKSOFT)
         # Coloured border by field, 3px, drawn last so it frames the
         # scene + text. Top starts at y197, one row clear of the UTC
         # strip text (bbox bottom 196); bottom sits on the band seam,
-        # 1px clear of the outlet descenders (ink ends y411).
-        d.rectangle([x0, 197, x1, 414], outline=BORDER_COLORS[field],
+        # 1px clear of the outlet descenders (ink ends y435).
+        d.rectangle([x0, 197, x1, 436], outline=BORDER_COLORS[field],
                     width=3)
 
 # ---------------------------------------------- medium mini-scenes
@@ -935,14 +969,15 @@ def draw_flag(d, x, y, w, h, kind):
 
 def draw_medium(d):
     """White cards on the sand band, coloured top stripe, scenes drawn
-    native at 194x48 (no squeeze). Row height 128."""
+    native at 194x48 (no squeeze). Row height 158 (v2: taller rows
+    for 3-line explains)."""
     for idx, (no, big, headline, field, region, tag, num,
              outlet) in enumerate(MEDIUM):
         col, row = idx % 5, idx // 5
         x0 = col * 205
-        y0 = 414 + row * 128
+        y0 = 440 + row * 158
         fc = FIELD_COLORS[field]
-        d.rectangle([x0 + 3, y0 + 2, x0 + 202, y0 + 126], fill=CARD)
+        d.rectangle([x0 + 3, y0 + 2, x0 + 202, y0 + 156], fill=CARD)
         d.rectangle([x0 + 3, y0 + 2, x0 + 202, y0 + 7], fill=fc)
         MEDIUM_SCENES[no](d, x0 + 6, y0 + 8, 194, 48)
         bf = sans(15, bold=True)
@@ -960,10 +995,14 @@ def draw_medium(d):
         lines = wrap_px(headline, hf, 194)[:2]
         for li, ln in enumerate(lines):
             d.text((x0 + 6, y0 + 71 + li * 14), ln, font=hf, fill=INK)
+        # v2: three explain lines (11px) -- the freed ALSO space goes
+        # here. Wrapped at 194px, at most 3 lines.
         ex = EXPLAIN[no]
-        ef = fit(ex, sans(10), 194, 10, SANS, wght=400, opsz="auto")
-        assert tw(ex, ef) <= 194, "explain too long: %r" % (ex,)
-        d.text((x0 + 6, y0 + 104), ex, font=ef, fill=INK)
+        ex_lines = wrap_px(ex, sans(11), 194)
+        assert len(ex_lines) <= 3, "explain too long: %r" % (ex_lines,)
+        for ei, el in enumerate(ex_lines):
+            d.text((x0 + 6, y0 + 102 + ei * 12), el, font=sans(11),
+                   fill=INK)
         of = sans(10)
         ow = tw(outlet, of)
         nf = fit(num, sans(11, bold=True), 194 - ow - 20, 10, SANS,
@@ -972,40 +1011,53 @@ def draw_medium(d):
         # Never let the key number run into the outlet: fail loudly
         # instead of silently overlapping (v1 caught three such cards).
         assert nw <= 194 - ow - 20, "num too long: %r" % (num,)
-        d.text((x0 + 6, y0 + 113), num, font=nf, fill=RED)
+        d.text((x0 + 6, y0 + 141), num, font=nf, fill=RED)
         gap = (x0 + 200 - ow - 6) - (x0 + 6 + nw)
         if gap >= 8:
             dot = "\u00b7"
-            d.text((x0 + 6 + nw + (gap - tw(dot, of)) // 2, y0 + 114),
+            d.text((x0 + 6 + nw + (gap - tw(dot, of)) // 2, y0 + 142),
                    dot, font=of, fill=INKSOFT)
-        d.text((x0 + 200 - ow - 6, y0 + 114), outlet, font=of, fill=INKSOFT)
-        d.rectangle([x0 + 3, y0 + 2, x0 + 202, y0 + 129],
+        d.text((x0 + 200 - ow - 6, y0 + 142), outlet, font=of, fill=INKSOFT)
+        d.rectangle([x0 + 3, y0 + 2, x0 + 202, y0 + 156],
                     outline=MEDIUM_BORDER_COLORS[field], width=3)
 
 
 def draw_also_index(d):
-    """The 24 briefs as a compact index strip: grouped by region, 12px
-    type, 4 airy rows in 2 columns. The count stays visible (heading +
-    header + footer all still say 37 stories)."""
-    d.line([(8, 801), (1016, 801)], fill=INK, width=2)
-    d.text((12, 804), "Also on Friday 4 December \u00b7 24 more stories",
+    """v2: the 24 briefs as a SLIM index -- heading + two tight 11px
+    lines. Regions with no briefs (E. Asia, SE Asia -- their stories
+    are all drawn cards) are dropped instead of printing empty rows.
+    The count stays visible (heading + header + footer all still say
+    37 stories)."""
+    d.line([(8, 886), (1016, 886)], fill=INK, width=2)
+    d.text((12, 890), "Also on Friday 4 December \u00b7 24 more stories",
            font=sans(12, bold=True), fill=INK)
-    d.line([(512, 824), (512, 910)], fill=INKSOFT, width=2)
     groups = {name: [] for name, _ in REGIONS}
     for i, (_, _, region, _, _) in enumerate(BRIEFS):
         groups[region].append(14 + i)
-    order = [name for name, _ in REGIONS]
-    for j, name in enumerate(order):
-        col, row = j // 4, j % 4
-        x0 = 12 + col * 512
-        y = 828 + row * 22
+
+    def group_text(name):
         nums = groups[name]
-        label = "%s (%d) \u2014 " % (name, len(nums))
-        body = " \u00b7 ".join(str(n) for n in nums)
-        lf = sans(12, bold=True)
-        d.text((x0, y), label, font=lf, fill=INK)
-        d.text((x0 + tw(label, lf), y), body, font=sans(12),
-               fill=INKSOFT)
+        if not nums:
+            return None
+        return "%s (%d) \u2014 %s" % (name, len(nums),
+                                     " \u00b7 ".join(str(n) for n in nums))
+
+    lf, bf = sans(11), sans(11, bold=True)
+    # Line 1: the two big regions, one per half.
+    for x0, name in ((12, "N. America"), (512, "Europe")):
+        t = group_text(name)
+        head, body = t.split(" \u2014 ", 1)
+        label = head + " \u2014 "
+        d.text((x0, 906), label, font=bf, fill=INK)
+        d.text((x0 + tw(label, bf), 906), body, font=lf, fill=INKSOFT)
+    # Line 2: the four small regions, spread across the line.
+    for x0, name in ((12, "S. America"), (256, "Middle East"),
+                     (512, "Africa"), (768, "Space/Global")):
+        t = group_text(name)
+        head, body = t.split(" \u2014 ", 1)
+        label = head + " \u2014 "
+        d.text((x0, 922), label, font=bf, fill=INK)
+        d.text((x0 + tw(label, bf), 922), body, font=lf, fill=INKSOFT)
 
 
 def draw_datecheck(d):
@@ -1070,10 +1122,12 @@ def main():
     img = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(img)
     # Tinted section bands: sky heroes, sand medium, sea map, lilac ALSO.
-    d.rectangle([0, 194, W, 412], fill=SKY)
-    d.rectangle([0, 414, W, 670], fill=SAND)
-    d.rectangle([0, 672, W, 798], fill=SEA)
-    d.rectangle([0, 800, W, 948], fill=LILAC)
+    # v2: heroes taller (3 deck lines + 2-line why), medium rows taller
+    # (3-line explains), map/markets band same height, ALSO slim.
+    d.rectangle([0, 194, W, 438], fill=SKY)
+    d.rectangle([0, 440, W, 756], fill=SAND)
+    d.rectangle([0, 758, W, 884], fill=SEA)
+    d.rectangle([0, 886, W, 948], fill=LILAC)
     draw_header(d)
     draw_numbers(d)
     draw_utc(d)
